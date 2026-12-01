@@ -123,7 +123,7 @@ export default function SetStatus({ status, exit }) {
   ];
 
   return (
-    <Overlay exit={busy ? () => null : exit} width={480} allowOverFlow={true}>
+    <Overlay exit={busy ? () => null : exit} width={480}>
       <div className="status-composer" onClick={(e) => e.stopPropagation()}>
         <div className="fx-scattered fit-container">
           <h4>{t(status ? "ASt4EdS" : "ASt1SeT")}</h4>
