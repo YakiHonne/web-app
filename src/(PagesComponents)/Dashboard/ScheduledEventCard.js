@@ -1,5 +1,5 @@
 import EventOptions from "@/Components/ElementOptions/EventOptions";
-import { compactContent } from "@/Helpers/ClientHelpers";
+import { compactContent, getEmbeddedRepost } from "@/Helpers/ClientHelpers";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import Icon from "@/Components/Icon";
@@ -7,7 +7,7 @@ import Icon from "@/Components/Icon";
 export default function ScheduledEventCard({ job, refreshAfterDeletion }) {
   const { t } = useTranslation();
   const event = job.notePreview;
-  const isRepost = event.kind == 1 ? false : JSON.parse(event.content);
+  const isRepost = event.kind == 1 ? false : getEmbeddedRepost(event);
   const isFlashNews = (isRepost ? isRepost : event).tags.find(
     (tag) => tag[0] === "l" && tag[1] === "FLASH NEWS",
   )

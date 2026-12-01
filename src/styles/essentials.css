@@ -466,6 +466,13 @@ hr:last-child {
     transition: box-shadow .2s ease-in, transform .15s ease-in, opacity .2s ease-in;
 }
 
+.btn-flex {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
 .btn:active {
     transform: scale(0.97);
     transition: transform .07s ease-out;

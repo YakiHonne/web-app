@@ -1,50 +1,61 @@
+# (v6.0.7) 01/12/2026
+
+- Added profile status with an optional link and expiry, shown as a cloud above your picture
+-  Added custom emojis: use, browse and create emoji packs
+-  Added zap goals for articles: set a target in sats when publishing, and readers see a progress bar that fills as people zap
+-  Added support for nostr:// git repository links (NIP-34), which now show correctly in notes
+-  Reposts with empty content now show the original note
+-  Fixed the editor opening empty when editing an existing article
+-  Fixed the name of the app an article was published with not showing correctly
+-  Fixed some comments (kind 1111) opening a 404 page instead of the comment
+
 # (v6.0.6) 08/11/2026
 
-* Fixed an issue where following or unfollowing could overwrite your follow list with an older or empty copy.
-* Added support for blossom image links (BUD-10), shown like any other image in notes and galleries.
+- Fixed an issue where following or unfollowing could overwrite your follow list with an older or empty copy.
+- Added support for blossom image links (BUD-10), shown like any other image in notes and galleries.
 
 # (v6.0.5) 21/10/2026
 
-* Added highlights, rendered everywhere with reactions, reposts, comments and zaps.
-* Highlight any text in a note or an article and share it in a note.
-* Highlights are now in the home feed, relay feeds and profiles, with a dedicated tab in the content source.
-* Added reposting for articles and highlights.
-* Added a potential spam filter in comments, toggle it in the content moderation settings.
-* Hashtags are now always published in lowercase.
-* Grouped images placeholder now has a loading highlight.
-* Fixed a new line being added before the text when hitting enter in the note editor.
-* Fixed text rendering before an image link with no new line between them.
-* General bug fix and improvements.
+- Added highlights, rendered everywhere with reactions, reposts, comments and zaps.
+- Highlight any text in a note or an article and share it in a note.
+- Highlights are now in the home feed, relay feeds and profiles, with a dedicated tab in the content source.
+- Added reposting for articles and highlights.
+- Added a potential spam filter in comments, toggle it in the content moderation settings.
+- Hashtags are now always published in lowercase.
+- Grouped images placeholder now has a loading highlight.
+- Fixed a new line being added before the text when hitting enter in the note editor.
+- Fixed text rendering before an image link with no new line between them.
+- General bug fix and improvements.
 
 # (v6.0.4) 28/09/2026
 
-* Bringing back the classic sidebar, you can now switch between two kind of navigation layouts in the settings (topbar or sidebar).
-* Toggle on/off the glass effect for those who wants a classic look.
-* General bug fix and improvements.
+- Bringing back the classic sidebar, you can now switch between two kind of navigation layouts in the settings (topbar or sidebar).
+- Toggle on/off the glass effect for those who wants a classic look.
+- General bug fix and improvements.
 
 # (v6.0.3) 21/09/2026
 
-* Fixed profiles mention preview in the article page
-* Fixed reactions extended window when the editor is neer the window viewport
-* Fix the return from notes overlay when component behind it could not be clicked
+- Fixed profiles mention preview in the article page
+- Fixed reactions extended window when the editor is neer the window viewport
+- Fix the return from notes overlay when component behind it could not be clicked
 
 # (v6.0.2) 06/09/2026
 
-* Video compression in the media upload editor — smaller files, faster uploads, with a progress bar.
-* New filters on the dashboard — All, Scheduled, Paid notes, and Premium for notes, plus Premium for articles.
-* Post stats now show the relays a post was found on.
-* Fixed a bug in the search page.
-* Various bug fixes and improvements.
+- Video compression in the media upload editor — smaller files, faster uploads, with a progress bar.
+- New filters on the dashboard — All, Scheduled, Paid notes, and Premium for notes, plus Premium for articles.
+- Post stats now show the relays a post was found on.
+- Fixed a bug in the search page.
+- Various bug fixes and improvements.
 
 # (v6.0.1) 25/08/2026
 
-* Added a publishing confirmation popup when notes and articles are published successfully.
-* Improved the paid notes payment flow for a smoother premium content experience.
-* Added a dedicated pricing page.
-* Fixed several issues affecting the AI Assistant and Second Reader.
-* Added support for kind 1111 comments and replies.
-* Fixed issues with comment thread display and rendering.
-* Resolved various issues on the Edit Profile page.
+- Added a publishing confirmation popup when notes and articles are published successfully.
+- Improved the paid notes payment flow for a smoother premium content experience.
+- Added a dedicated pricing page.
+- Fixed several issues affecting the AI Assistant and Second Reader.
+- Added support for kind 1111 comments and replies.
+- Fixed issues with comment thread display and rendering.
+- Resolved various issues on the Edit Profile page.
 
 # (v6.0.0) 21/08/2026
 

@@ -18,7 +18,7 @@ import {
 import { ndkInstance } from "@/Helpers/NDKInstance";
 import { sortEvents } from "nostr-tools";
 import { isNoteMuted } from "@/Helpers/Helpers";
-import { getCustomSettings, getWotConfig } from "@/Helpers/ClientHelpers";
+import { getCustomSettings, getEmbeddedRepost, getWotConfig } from "@/Helpers/ClientHelpers";
 import {
   clearNotifications,
   setIsNotificationsLoading,
@@ -125,7 +125,9 @@ export default function IinitiateNotifications() {
               };
             } else if (event.kind === 6) {
               try {
-                let isEventValid = JSON.parse(event.content);
+                let isEventValid =
+                  getEmbeddedRepost(event) ||
+                  event.tags.some((tag) => tag[0] === "e" && tag[1]);
                 if (isEventValid) {
                   let pubkeys = event.tags
                     .filter((tag) => tag[0] === "p")

@@ -37,6 +37,7 @@ import DatePicker from "../DatePicker";
 import { publishScheduledEvent } from "@/Helpers/EventSchedulerHelper";
 import Icon from "@/Components/Icon";
 import { addToSpamSafelist, markAsSpam } from "@/Helpers/NSpam";
+import { getProfileTags } from "@/Helpers/ProfileTags";
 
 export default function EventOptions({
   event,
@@ -658,7 +659,8 @@ export default function EventOptions({
     content.lud16 = selectWalletToLink;
     content.lud06 = encodeLud06(selectWalletToLink);
 
-    let eventInitExt = await InitEvent(0, JSON.stringify(content), []);
+    let tags = await getProfileTags(userKeys.pub);
+    let eventInitExt = await InitEvent(0, JSON.stringify(content), tags);
 
     if (!eventInitExt) {
       setSelectWalletToLink(false);
@@ -669,7 +671,7 @@ export default function EventOptions({
         userKeys: userKeys,
         kind: 0,
         content: JSON.stringify(content),
-        tags: [],
+        tags,
       }),
     );
     setSelectWalletToLink(false);

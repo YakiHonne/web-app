@@ -21,6 +21,7 @@ import MentionSuggestions from "@/Components/MentionSuggestions";
 import { useSelector } from "react-redux";
 import { FileUpload } from "@/Helpers/Helpers";
 import ArticlePublishModalV2 from "@/Components/ArticlePublishModalV2";
+import { fetchLatestGoalTag } from "@/Helpers/ZapGoals";
 import ArticleAIPanel from "@/Components/ArticleAIPanel";
 import AIDiffViewer from "@/Components/AIDiffViewer";
 import SecondReaderPanel from "@/Components/SecondReaderPanel";
@@ -1027,7 +1028,7 @@ export default function WritingArticle() {
   const [postNotFound, setPostNotFound] = useState(false);
   const {
     post_pubkey, post_id, post_kind, post_title, post_desc, post_thumbnail,
-    post_tags, post_d, post_content, post_published_at,
+    post_tags, post_d, post_content, post_published_at, post_goal_tag,
   } = postToEdit;
   const dispatch = useDispatch();
   const { t } = useTranslation();
@@ -1162,6 +1163,7 @@ export default function WritingArticle() {
         post_d: naddrData.identifier,
         post_content: parsedPost.content,
         post_published_at: parsedPost.published_at,
+        post_goal_tag: await fetchLatestGoalTag(res.data[0]),
       });
       setTitle(postTitle);
       setContent(parsedPost.content);
@@ -1342,6 +1344,7 @@ export default function WritingArticle() {
           editEventId={post_id || ""}
           editPublishedAt={post_published_at}
           editKind={post_kind}
+          editGoalTag={post_goal_tag || null}
         />
       )}
       {isLoading && <LoadingScreen />}

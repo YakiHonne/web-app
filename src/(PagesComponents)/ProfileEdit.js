@@ -25,6 +25,7 @@ import { setSubscriptionStatus } from "@/Store/Slides/Subscription";
 import { openUpgradeSheet } from "@/Store/Slides/Upgrade";
 import axiosInstance from "@/Helpers/HTTP_Client";
 import { InitEvent } from "@/Helpers/Controlers";
+import { getProfileTags } from "@/Helpers/ProfileTags";
 
 export default function ProfileEdit() {
   const dispatch = useDispatch();
@@ -137,7 +138,8 @@ export default function ProfileEdit() {
 
   const publishMetadata = async (content) => {
     setIsLoading(true);
-    const event = await InitEvent(0, JSON.stringify(content), []);
+    const tags = await getProfileTags(userKeys.pub);
+    const event = await InitEvent(0, JSON.stringify(content), tags);
     if (!event) {
       setIsLoading(false);
       dispatch(setToast({ type: 2, desc: t("ALmNi6E") }));

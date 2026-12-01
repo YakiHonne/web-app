@@ -1,10 +1,11 @@
 import EmojiPicker from "emoji-picker-react";
+import EmojiPickerWithCustom from "@/Components/EmojiPickerWithCustom";
 import { useTheme } from "next-themes";
 import React, { useEffect, useRef, useState } from "react";
 import Icon from "@/Components/Icon";
 import useFlipPosition from "@/Hooks/useFlipPosition";
 
-export default function Emojis({ setEmoji, position = "left" }) {
+export default function Emojis({ setEmoji, position = "left", custom = false }) {
   // const isDarkMode = useSelector((state) => state.isDarkMode);
   const { resolvedTheme } = useTheme();
   const isDarkMode = ["dark", "gray", "system"].includes(resolvedTheme);
@@ -46,15 +47,24 @@ export default function Emojis({ setEmoji, position = "left" }) {
             zIndex: 102,
           }}
         >
-          <EmojiPicker
-            reactionsDefaultOpen={true}
-            theme={isDarkMode ? "dark" : "light"}
-            previewConfig={{ showPreview: false }}
-            skinTonesDisabled={true}
-            searchDisabled={false}
-            height={300}
-            onEmojiClick={(data) => setEmoji(data.emoji)}
-          />
+          {custom ? (
+            <EmojiPickerWithCustom
+              theme={isDarkMode ? "dark" : "light"}
+              skinTonesDisabled={true}
+              height={300}
+              onSelect={setEmoji}
+            />
+          ) : (
+            <EmojiPicker
+              reactionsDefaultOpen={true}
+              theme={isDarkMode ? "dark" : "light"}
+              previewConfig={{ showPreview: false }}
+              skinTonesDisabled={true}
+              searchDisabled={false}
+              height={300}
+              onEmojiClick={(data) => setEmoji(data.emoji)}
+            />
+          )}
         </div>
       )}
     </div>

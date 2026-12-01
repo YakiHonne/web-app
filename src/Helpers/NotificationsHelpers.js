@@ -1,8 +1,9 @@
 import { nip19 } from "nostr-tools";
-import { checkMentionInContent, nEventEncode } from "./ClientHelpers";
+import { checkMentionInContent, getEmbeddedRepost, nEventEncode } from "./ClientHelpers";
 import { t } from "i18next";
 import { eventKinds } from "@/Content/Extra";
 import { parsNutZap } from "./Helpers";
+import { getReactionContent } from "./EmojiTags";
 
 const eventIcons = {
   paid_notes: "not-paid-notes",
@@ -18,9 +19,12 @@ const eventIcons = {
   "smart widget": "not-smart-widgets",
 };
 
-const getReaction = (reaction) => {
+const getReaction = (event) => {
+  let reaction = event.content;
   if (reaction === "+" || !reaction) return "👍";
   if (reaction === "-") return "👎";
+  // A custom emoji keeps its shortcode, the notification draws the image.
+  if (getReactionContent(event) === "+") return "❤️";
   return reaction;
 };
 
@@ -272,7 +276,7 @@ const checkEventType = (event, pubkey, relatedEvent, username) => {
         : relatedEvent?.content;
       content = eventPubkey && content ? content[1] : relatedEvent?.content;
 
-      let reaction = getReaction(event.content);
+      let reaction = getReaction(event);
       let label_1 =
         (relatedEvent && relatedEvent.pubkey === pubkey) ||
         eventPubkey === pubkey
@@ -305,12 +309,17 @@ const checkEventType = (event, pubkey, relatedEvent, username) => {
     }
 
     if (event.kind === 6) {
-      let innerEvent = JSON.parse(event.content);
-      let label_1 =
-        innerEvent && innerEvent.pubkey === pubkey
-          ? t("AtLiZSD", { name: username })
-          : t("Avp7edv", { name: username });
-      let label_2 = innerEvent.content;
+      let innerEvent = getEmbeddedRepost(event);
+      let eTag = event.tags.find((tag) => tag[0] === "e" && tag[1]);
+      let innerId = innerEvent ? innerEvent.id : eTag?.[1];
+      if (!innerId) return false;
+      let isOwnNote = innerEvent
+        ? innerEvent.pubkey === pubkey
+        : event.tags.some((tag) => tag[0] === "p" && tag[1] === pubkey);
+      let label_1 = isOwnNote
+        ? t("AtLiZSD", { name: username })
+        : t("Avp7edv", { name: username });
+      let label_2 = innerEvent ? innerEvent.content : "";
 
       return {
         type: "reposts",
@@ -318,7 +327,7 @@ const checkEventType = (event, pubkey, relatedEvent, username) => {
         label_2,
         icon: eventIcons.reposts,
         id: false,
-        url: `/note/${nEventEncode(innerEvent.id)}`,
+        url: `/note/${nEventEncode(innerId)}`,
       };
     }
 
@@ -335,6 +344,12 @@ const checkEventType = (event, pubkey, relatedEvent, username) => {
         url = eventPubkey
           ? getRepEventsLink(eventPubkey, eventKind, eventIdentifier)
           : `/note/${nEventEncode(ev[1])}`;
+      }
+
+      // A profile goal has no page of its own, show it as a zap on the profile.
+      if (!isA && relatedEvent?.kind === 9041) {
+        eventKind = 0;
+        url = `/profile/${nip19.nprofileEncode({ pubkey })}`;
       }
 
       let amount =

@@ -15,6 +15,7 @@ import { localStorage_ } from "@/Helpers/utils/clientLocalStorage";
 import useCustomizationSettings from "@/Hooks/useCustomizationSettings";
 import Icon from "@/Components/Icon";
 import Overlay from "@/Components/Overlay";
+import { openEmojiPacks } from "@/Helpers/EmojiPacksSheet";
 // import PostReactionsPreview from "@/Components/PostReactionsPreview";
 let boxView =
   "https://yakihonne.s3.ap-east-1.amazonaws.com/media/images/box-view.png";
@@ -444,6 +445,20 @@ export function CustomizationManagement({
                 status={oneTapReaction}
                 setStatus={handleOneTapReaction}
               />
+            </div>
+            <hr />
+            <div className="fx-scattered fit-container">
+              <div>
+                <p>{t("AEm8TtL")}</p>
+                <p className="gray-c">{t("AEm9DsC")}</p>
+              </div>
+              <div
+                className="btn-text-gray"
+                style={{ marginRight: ".75rem" }}
+                onClick={() => openEmojiPacks()}
+              >
+                {t("AsXohpb")}
+              </div>
             </div>
           </div>
         )}

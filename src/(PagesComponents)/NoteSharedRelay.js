@@ -199,7 +199,7 @@ const HomeFeed = ({ relay }) => {
           let event_ = getParsedNote(event, true);
           if (event_) fallBackEvents.push(event_);
           if (event_) {
-            if (event.kind === 6) {
+            if (event_.relatedEvent?.pubkey) {
               eventsPubkeys.push(event_.relatedEvent.pubkey);
             }
             return event_;
@@ -273,7 +273,7 @@ const HomeFeed = ({ relay }) => {
               if (
                 note.kind === 6 &&
                 ![...userMutedList, ...bannedList].includes(
-                  note.relatedEvent.pubkey
+                  note.relatedEvent?.pubkey
                 )
               )
                 return (

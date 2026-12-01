@@ -29,11 +29,11 @@ const getURL = (item, isNip05Verified) => {
     if ([34235, 34236].includes(item.kind)) return `/video/${item.naddr}`;
     if ([21, 22].includes(item.kind)) return `/video/${item.nEvent}`;
   }
-  if (item.kind === 30023) return `/article/s/${isNip05Verified}/${item.d}`;
-  if (item.kind === 30004) return `/curation/a/${isNip05Verified}/${item.d}`;
-  if (item.kind === 30005) return `/curation/v/${isNip05Verified}/${item.d}`;
+  if (item.kind === 30023) return `/article/s/${isNip05Verified}/${encodeURIComponent(item.d)}`;
+  if (item.kind === 30004) return `/curation/a/${isNip05Verified}/${encodeURIComponent(item.d)}`;
+  if (item.kind === 30005) return `/curation/v/${isNip05Verified}/${encodeURIComponent(item.d)}`;
   if ([34235, 34236].includes(item.kind))
-    return `/video/s/${isNip05Verified}/${item.d}`;
+    return `/video/s/${isNip05Verified}/${encodeURIComponent(item.d)}`;
   if ([21, 22].includes(item.kind)) return `/video/${item.nEvent}`;
 };
 export default function RepEventPreviewCard({

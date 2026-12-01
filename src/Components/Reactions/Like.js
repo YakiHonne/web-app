@@ -8,11 +8,13 @@ import LoginSignup from "@/Components/LoginSignup";
 import dynamic from "next/dynamic";
 import EmojiImg from "@/Components/EmojiImg";
 
-const EmojiPicker = dynamic(() => import("emoji-picker-react"), {
-  ssr: false,
-});
+const EmojiPicker = dynamic(
+  () => import("@/Components/EmojiPickerWithCustom"),
+  { ssr: false },
+);
 import { useTheme } from "next-themes";
 import { getCustomSettings } from "@/Helpers/ClientHelpers";
+import { getEmojiTag } from "@/Helpers/EmojiTags";
 import Icon from "@/Components/Icon";
 import { iconsNames } from "@/Content/IconV2URL";
 import NumberShrink from "../NumberShrink";
@@ -64,7 +66,7 @@ export default function Like({ isLiked, event, actions, tagKind = "e", total }) 
     if (eventID) updateDb();
   }, [eventID]);
 
-  const reactToNote = async (emoji) => {
+  const reactToNote = async (emoji, customEmoji = null) => {
     // e.stopPropagation();
     setShowEmoji(false);
     if (isLoading) return;
@@ -102,6 +104,7 @@ export default function Like({ isLiked, event, actions, tagKind = "e", total }) 
       let tags = [
         [tagKind, event.aTag || event.id],
         ["p", event.pubkey],
+        ...(customEmoji ? [getEmojiTag(customEmoji)] : []),
       ];
       let eventInitEx = await InitEvent(7, content, tags);
       if (!eventInitEx) {
@@ -217,14 +220,10 @@ export default function Like({ isLiked, event, actions, tagKind = "e", total }) 
             }}
           >
             <EmojiPicker
-              reactionsDefaultOpen={true}
               theme={isDarkMode ? "dark" : "light"}
-              previewConfig={{ showPreview: false }}
               suggestedEmojisMode="recent"
-              skinTonesDisabled={false}
-              searchDisabled={false}
               height={350}
-              onEmojiClick={(data) => reactToNote(data.emoji)}
+              onSelect={reactToNote}
             />
           </div>
         )}

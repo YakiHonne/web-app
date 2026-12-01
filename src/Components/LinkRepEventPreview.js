@@ -12,6 +12,14 @@ import Icon from "@/Components/Icon";
 import Badge from "@/Helpers/Badge";
 import PaidNoteInfoOverlay from "@/Components/PaidNoteInfoOverlay";
 
+const NIP05_PATHS = {
+  30023: "article/s",
+  30004: "curation/a",
+  30005: "curation/v",
+  34235: "video/s",
+  34236: "video/s",
+};
+
 export default function LinkRepEventPreview({ event, allowClick = true }) {
   const { isNip05Verified, userProfile, proUser } = useUserProfile(event.pubkey);
   let url = getLinkFromAddr(event.naddr || event.nEvent, event.kind);
@@ -19,17 +27,13 @@ export default function LinkRepEventPreview({ event, allowClick = true }) {
   const [showPaidNoteInfo, setShowPaidNoteInfo] = useState(false);
   const onClick = (e) => {
     e.stopPropagation();
-    if (allowClick) {
-      if (isNip05Verified) {
-        let nip05Url = `/${url.split("/")[1]}/s/${userProfile.nip05}/${
-          event.d
-        }`;
-        customHistory(nip05Url);
-      }
-      if (!isNip05Verified) {
-        customHistory(url);
-      }
+    if (!allowClick) return;
+    let nip05Path = NIP05_PATHS[event.kind];
+    if (isNip05Verified && nip05Path && event.d) {
+      customHistory(`/${nip05Path}/${userProfile.nip05}/${encodeURIComponent(event.d)}`);
+      return;
     }
+    if (url) customHistory(url);
   };
 
   if (event.kind === 1 || event.kind === 1111 || event.kind === 9802)

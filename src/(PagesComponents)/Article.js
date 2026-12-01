@@ -46,6 +46,9 @@ import Spinner from "@/Components/Spinner";
 import Icon from "@/Components/Icon";
 import Badge from "@/Helpers/Badge";
 import EventStats from "@/Components/EventStats";
+import ArticleZapGoal from "@/Components/ZapGoal/ArticleZapGoal";
+import { usePostWithLatestGoal } from "@/Hooks/useZapGoal";
+import useArchivedZaps from "@/Hooks/useArchivedZaps";
 import useQuotaGuard from "@/Hooks/useQuotaGuard";
 
 export default function Article({ event, userProfile, naddrData }) {
@@ -55,6 +58,7 @@ export default function Article({ event, userProfile, naddrData }) {
   const userKeys = useSelector((state) => state.userKeys);
   const [isLoading, setIsLoading] = useState(event ? false : true);
   const [post, setPost] = useState(event);
+  const goalPost = usePostWithLatestGoal(post);
   const [usersList, setUsersList] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [showCommentsSection, setShowCommentsSections] = useState(false);
@@ -376,7 +380,8 @@ export default function Article({ event, userProfile, naddrData }) {
                                 name: userProfile.name,
                                 img: userProfile.picture,
                               }}
-                              aTag={post.naddr}
+                              aTag={post.aTag}
+                              goalEvent={goalPost}
                               forContent={post.title}
                             />
                           </div>
@@ -422,7 +427,7 @@ export default function Article({ event, userProfile, naddrData }) {
                           className="orange-c p-one-line"
                           style={{ maxWidth: "200px" }}
                         >
-                          <CheckNOSTRClient client={post.client} />
+                          <CheckNOSTRClient client={post.client} clientName={post.clientName} />
                         </span>
                         <p className="gray-c p-medium">&#8226;</p>
                         <div className="fx-start-h fx-centered">
@@ -477,7 +482,8 @@ export default function Article({ event, userProfile, naddrData }) {
                                 name: userProfile.name,
                                 img: userProfile.picture,
                               }}
-                              aTag={post.naddr}
+                              aTag={post.aTag}
+                              goalEvent={goalPost}
                               forContent={post.title}
                             />
                           </div>
@@ -509,6 +515,7 @@ export default function Article({ event, userProfile, naddrData }) {
                           </Link>
                         )}
                       </div>
+                      <ArticleZapGoal post={goalPost} />
                       {post.description && (
                         <div
                           className="fit-container p-centered p-big"
@@ -638,10 +645,11 @@ export default function Article({ event, userProfile, naddrData }) {
                 )}
               </div>
               <PostStats
-                post={post}
+                post={goalPost}
                 userProfile={userProfile}
                 showCommentsSection={showCommentsSection}
                 setShowCommentsSections={setShowCommentsSections}
+                setUsersList={setUsersList}
               />
             </div>
           )}
@@ -820,8 +828,11 @@ const PostStats = ({
   userProfile,
   showCommentsSection,
   setShowCommentsSections,
+  setUsersList,
 }) => {
-  const { postActions } = useRepEventStats(post.aTag, post.pubkey);
+  const { t } = useTranslation();
+  const { postActions: stats } = useRepEventStats(post.aTag, post.pubkey);
+  const postActions = useArchivedZaps(post.aTag, post.pubkey, stats);
 
   return (
     <>

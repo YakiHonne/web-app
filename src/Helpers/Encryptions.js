@@ -362,7 +362,7 @@ const getParsedRepEvent = (event) => {
         content.description = tag[1];
       }
       if (tag[0] === "d") {
-        content.d = encodeURIComponent(tag[1]);
+        content.d = tag[1];
       }
       if (tag[0] === "zap") {
         content.zapSplit.push(tag);
@@ -374,6 +374,7 @@ const getParsedRepEvent = (event) => {
       if (tag[0] === "client") {
         if (tag.length >= 3 && tag[2].includes("31990")) {
           content.client = tag[2];
+          content.clientName = tag[1] || "";
         }
         if ((tag.length >= 3 && !tag[2].includes("31990")) || tag.length < 3)
           content.client = tag[1];
@@ -457,11 +458,12 @@ const getParsedPacksEvent = (event) => {
         content.description = tag[1];
       }
       if (tag[0] === "d") {
-        content.d = encodeURIComponent(tag[1]);
+        content.d = tag[1];
       }
       if (tag[0] === "client") {
         if (tag.length >= 3 && tag[2].includes("31990")) {
           content.client = tag[2];
+          content.clientName = tag[1] || "";
         }
         if ((tag.length >= 3 && !tag[2].includes("31990")) || tag.length < 3)
           content.client = tag[1];
@@ -536,7 +538,7 @@ const getParsedMedia = (event) => {
         content.description = tag[1];
       }
       if (tag[0] === "d") {
-        content.d = encodeURIComponent(tag[1]);
+        content.d = tag[1];
       }
       if (tag[0] === "zap") {
         content.zapSplit.push(tag);
@@ -548,6 +550,7 @@ const getParsedMedia = (event) => {
       if (tag[0] === "client") {
         if (tag.length >= 3 && tag[2].includes("31990")) {
           content.client = tag[2];
+          content.clientName = tag[1] || "";
         }
         if ((tag.length >= 3 && !tag[2].includes("31990")) || tag.length < 3)
           content.client = tag[1];

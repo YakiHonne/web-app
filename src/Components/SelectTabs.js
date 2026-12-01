@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useEffect, useCallback } from "react";
 import { useTheme } from "next-themes";
 
-export function SelectTabs({ selectedTab, tabs, setSelectedTab, small = false }) {
+export function SelectTabs({ selectedTab, tabs, setSelectedTab, small = false, fit = false }) {
   const { resolvedTheme } = useTheme();
   const isLight = resolvedTheme === "light" || resolvedTheme === "white";
   const isCreamy = resolvedTheme === "creamy";
@@ -89,7 +89,7 @@ export function SelectTabs({ selectedTab, tabs, setSelectedTab, small = false })
   }, [updateSlider]);
 
   return (
-    <div style={{ width: "100%", minWidth: 0 }}>
+    <div style={{ width: fit ? "fit-content" : "100%", maxWidth: "100%", minWidth: 0 }}>
       <div
         ref={containerRef}
         style={{

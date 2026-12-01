@@ -18,10 +18,13 @@ export default function Button({
 }) {
   const buttonClass = useMemo(() => {
     const typeClass = type === "primary" ? "btn-normal" : `btn-${type}`;
-    return `btn ${typeClass} btn-${size} ${full ? "btn-full" : ""} ${
+    return `btn btn-flex ${typeClass} btn-${size} ${full ? "btn-full" : ""} ${
       disabled || loading ? "btn-disabled" : ""
     } ${className}`;
   }, [type, size, full, disabled, loading, className]);
+
+  // Filled buttons have white text in every theme, icons follow it.
+  const isFilled = type === "primary" || type === "red";
 
   return (
     <button
@@ -32,11 +35,11 @@ export default function Button({
     >
       {loading && <Spinner size={size === "s" ? 14 : 18} />}
       {!loading && leftIcon && (
-        <Icon name={leftIcon} size={size === "s" ? 16 : 20} transform={iconTransform} />
+        <Icon name={leftIcon} size={size === "s" ? 16 : 20} transform={iconTransform} isColored={isFilled} />
       )}
       {label}
       {!loading && rightIcon && (
-        <Icon name={rightIcon} size={size === "s" ? 16 : 20} transform={iconTransform} />
+        <Icon name={rightIcon} size={size === "s" ? 16 : 20} transform={iconTransform} isColored={isFilled} />
       )}
     </button>
   );

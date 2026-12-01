@@ -5,6 +5,7 @@ import {
   compactContent,
   nEventEncode,
   getParsedNote,
+  getEmbeddedRepost,
 } from "@/Helpers/ClientHelpers";
 import { customHistory } from "@/Helpers/History";
 import { useTranslation } from "react-i18next";
@@ -16,7 +17,7 @@ export default function NoteCard({ event, refreshAfterDeletion }) {
   const { t } = useTranslation();
   const isRepost =
     event.kind === 6
-      ? getParsedNote(JSON.parse(event.content))
+      ? getParsedNote(getEmbeddedRepost(event))
       : getParsedNote(event);
   if (!isRepost) return null;
   const { postActions } = useNoteStats(isRepost.id, isRepost.pubkey);

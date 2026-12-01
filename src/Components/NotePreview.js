@@ -1,5 +1,7 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { getNoteTree } from "@/Helpers/ClientHelpers";
+import { getEmojiMapOf, hasShortcode } from "@/Helpers/EmojiTags";
+import useCustomEmojis from "@/Hooks/useCustomEmojis";
 import LinkRepEventPreview from "@/Components/LinkRepEventPreview";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
@@ -12,11 +14,22 @@ export default function NotePreview({
   const userKeys = useSelector((state) => state.userKeys);
   const [parsedContent, setParsedContent] = useState("");
   const { t } = useTranslation();
+  const { emojis } = useCustomEmojis(hasShortcode(content));
+  const emojiMap = useMemo(() => getEmojiMapOf(emojis), [emojis]);
 
   useEffect(() => {
     const parseNote = () => {
       try {
-        let parsedNote = getNoteTree(content, false, false, undefined, userKeys?.pub);
+        let parsedNote = getNoteTree(
+          content,
+          false,
+          false,
+          undefined,
+          userKeys?.pub,
+          false,
+          null,
+          emojiMap,
+        );
         setParsedContent(parsedNote);
       } catch (err) {
         console.log(err);
@@ -24,7 +37,7 @@ export default function NotePreview({
       }
     };
     parseNote();
-  }, [content]);
+  }, [content, emojiMap]);
 
   if (!(content || linkedEvent)) return;
   return (

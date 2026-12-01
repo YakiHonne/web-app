@@ -5,6 +5,7 @@ import { ndkInstance } from "@/Helpers/NDKInstance";
 import { getEventStatAfterEOSE, InitEvent } from "@/Helpers/Controlers";
 import { saveEventStats } from "@/Helpers/DB";
 import { extractNip19, filterImetas } from "@/Helpers/Helpers";
+import { getEmojiTagsToPublish } from "@/Helpers/CustomEmojis";
 import { setToPublish } from "@/Store/Slides/Publishers";
 import Spinner from "@/Components/Spinner";
 import UploadFile from "@/Components/UploadFile";
@@ -138,7 +139,9 @@ export default function Comments({
       }
       let imetasTags = filterImetas({ note: content, imetas });
 
-      tags = [...tags, ...extracted.tags, ...imetasTags];
+      let emojiTags = await getEmojiTagsToPublish(content);
+
+      tags = [...tags, ...extracted.tags, ...imetasTags, ...emojiTags];
       let eventInitEx = await InitEvent(
         commentKind,
         content,
@@ -313,7 +316,7 @@ export default function Comments({
         </Overlay>
       )}
       <div
-        className="fit-container fx-centered fx-start-v sc-s-18 bg-sp box-pad-h-s box-pad-v-s"
+        className="fit-container fx-centered fx-start-v sc-s-18 bg-sp box-pad-h-s box-pad-v-s comment-box"
         // style={{ paddingTop: ".5rem" }}
         style={{
           overflow: "visible",
@@ -399,7 +402,10 @@ export default function Comments({
                 setIsUploadsLoading={() => null}
                 setImetas={setImetas}
               />
-              <Emojis setEmoji={(data) => handleInsertTextInPosition(data)} />
+              <Emojis
+                custom={true}
+                setEmoji={(data) => handleInsertTextInPosition(data)}
+              />
               <div style={{ position: "relative" }}>
                 <div
                   className="p-small box-pad-v-s box-pad-h-s pointer fx-centered"

@@ -1,4 +1,4 @@
-import { getParsedNote } from "@/Helpers/ClientHelpers";
+import { getEmbeddedRepost, getParsedNote } from "@/Helpers/ClientHelpers";
 import { getSubData } from "@/Helpers/Controlers";
 import { saveUsers } from "@/Helpers/DB";
 import { filterContent } from "@/Helpers/Encryptions";
@@ -18,12 +18,10 @@ export default function useRecentNotes(
 
   const getPubkey = (event) => {
     if (event.kind === 6 || event.kind === 16) {
-      try {
-        let parsedNote = JSON.parse(event.content);
-        return [...new Set([parsedNote.pubkey, event.pubkey])];
-      } catch (err) {
-        return false;
-      }
+      let parsedNote = getEmbeddedRepost(event);
+      if (parsedNote) return [...new Set([parsedNote.pubkey, event.pubkey])];
+      let pTag = event.tags.find((tag) => tag[0] === "p" && tag[1]);
+      return pTag ? [...new Set([pTag[1], event.pubkey])] : false;
     }
     return event.pubkey;
   };

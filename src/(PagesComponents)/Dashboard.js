@@ -23,6 +23,7 @@ import {
   getNoteDraft,
   getParsedNote,
   getNoteTree,
+  getEmbeddedRepost,
 } from "@/Helpers/ClientHelpers";
 import OptionsDropdown from "@/Components/OptionsDropdown";
 import { nip19 } from "nostr-tools";
@@ -2002,7 +2003,7 @@ const NoteCard = ({ event, refreshAfterDeletion }) => {
   const { t } = useTranslation();
   const isRepost =
     event.kind === 6
-      ? getParsedNote(JSON.parse(event.content))
+      ? getParsedNote(getEmbeddedRepost(event))
       : getParsedNote(event);
   if (!isRepost) return null;
   const { postActions } = useNoteStats(isRepost.id, isRepost.pubkey);
