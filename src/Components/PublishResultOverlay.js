@@ -5,6 +5,8 @@ import { useTranslation } from "react-i18next";
 import { nip19 } from "nostr-tools";
 import Overlay from "@/Components/Overlay";
 import Icon from "@/Components/Icon";
+import { renderCustomEmojis } from "@/Helpers/ClientHelpers";
+import { getEmojiMap } from "@/Helpers/EmojiTags";
 
 export const encodeEventAddress = (event) => {
   if (!event?.id) return "";
@@ -220,7 +222,7 @@ export default function PublishResultOverlay({
                   "linear-gradient(to bottom, #000 55%, transparent 100%)",
               }}
             >
-              {event?.content || ""}
+              {renderCustomEmojis(event?.content || "", getEmojiMap(event?.tags))}
             </p>
           </div>
         )}

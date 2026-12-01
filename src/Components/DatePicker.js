@@ -131,14 +131,14 @@ export default function DatePicker({
             value={selectedMonth}
             setSelectedValue={setSelectedMonth}
             fullWidth={true}
-            label={t("AVxOoea")}
+            label={t("AV2ajri")}
           />
           <Select
             options={days}
             value={selectedDay}
             setSelectedValue={setSelectedDay}
             fullWidth={true}
-            label={t("AV2ajri")}
+            label={t("AVxOoea")}
           />
           <Select
             options={years}
