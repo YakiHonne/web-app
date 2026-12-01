@@ -15,7 +15,7 @@ export default function SharePackLink({ d, exit, type = 1 }) {
   };
   let fullURL = `${window.location.protocol}//${window.location.host}/pack/${
     types[type]
-  }?d=${d}`;
+  }?d=${encodeURIComponent(d)}`;
   return (
     <Overlay exit={exit} width={400}>
       <div

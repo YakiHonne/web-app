@@ -7,6 +7,7 @@ import {
 } from "@/Helpers/Encryptions";
 import { getEventStats, saveEventStats } from "@/Helpers/DB";
 import { useLiveQuery } from "dexie-react-hooks";
+import { getReactionContent } from "@/Helpers/EmojiTags";
 
 const useRepEventStats = (aTag, aTagPubkey, supported = true) => {
   const [isLoading, setIsLoading] = useState(true);
@@ -89,10 +90,7 @@ const useRepEventStats = (aTag, aTagPubkey, supported = true) => {
           if (event.kind === 7 && event.content !== "-") {
             if (!kind7Since || kind7Since < event.created_at)
               kind7Since = event.created_at;
-            let content = !event.content.includes(":")
-              ? event.content
-              : event.tags.find((tag) => `:${tag[1]}:` === event.content)[2] ||
-              "+";
+            let content = getReactionContent(event);
             let checkValid7 = event.tags.find(
               (tag) => tag[0] === "a" && tag[1] === aTag
             );

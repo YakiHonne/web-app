@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import UserProfilePic from "@/Components/UserProfilePic";
 import ShowUsersList from "@/Components/ShowUsersList";
 import Date_ from "@/Components/Date_";
+import StatusCloud from "@/Components/UserStatus/StatusCloud";
 import { useDispatch, useSelector } from "react-redux";
 import { setToast } from "@/Store/Slides/Publishers";
 import { translate } from "@/Helpers/Controlers";
@@ -9,6 +10,7 @@ import HighlightCard, { HighlightTag } from "@/Components/HighlightCard";
 import useNoteStats from "@/Hooks/useNoteStats";
 import Comments from "@/Components/Reactions/Comments";
 import { customHistory } from "@/Helpers/History";
+import { getEmojiMap } from "@/Helpers/EmojiTags";
 import { useTranslation } from "react-i18next";
 import { getNoteTree } from "@/Helpers/ClientHelpers";
 import Spinner from "@/Components/Spinner";
@@ -112,6 +114,9 @@ export default function NotesComment({
           undefined,
           undefined,
           event.pubkey,
+          undefined,
+          undefined,
+          getEmojiMap(event.tags),
         );
         setTranslatedNote(noteTree);
         setShowTranslation(true);
@@ -186,17 +191,20 @@ export default function NotesComment({
             paddingBottom: 0,
           }}
         >
-          <div className="fit-container fx-centered fx-start-h fx-start-v">
+          <div className="fit-container fx-centered fx-start-h fx-start-v status-cloud-host">
             {!isMuted && (
               <div className="fx-scattered  fit-container">
                 <div className="fx-centered">
-                  <UserProfilePic
-                    size={isHistory ? 40 : 30}
-                    mainAccountUser={false}
-                    user_id={userProfile.pubkey}
-                    img={userProfile.picture}
-                    metadata={noReactions ? undefined : userProfile}
-                  />
+                  <span className="status-cloud-anchor">
+                    <UserProfilePic
+                      size={isHistory ? 40 : 30}
+                      mainAccountUser={false}
+                      user_id={userProfile.pubkey}
+                      img={userProfile.picture}
+                      metadata={noReactions ? undefined : userProfile}
+                    />
+                    <StatusCloud pubkey={event.pubkey} />
+                  </span>
                   <div>
                     <div
                       className="fx-centered fit-container fx-start-h"

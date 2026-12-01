@@ -50,7 +50,7 @@ export default function ZapAd({
   let rankedZappers = useMemo(() => {
     let tempArray = structuredClone(sortedZappers);
     return tempArray.splice(1, 4) || [];
-  }, []);
+  }, [sortedZappers]);
 
   useEffect(() => {
     let tempArray = structuredClone(sortedZappers);
@@ -59,7 +59,7 @@ export default function ZapAd({
       let pubkeys = [...new Set(sorted.map((_) => _.pubkey))];
       saveUsers(pubkeys);
     }
-  }, []);
+  }, [sortedZappers]);
 
   return (
     <div
@@ -88,8 +88,8 @@ const HighestZapper = ({ data, onClick }) => {
 
   useEffect(() => {
     let auth = getUser(data.pubkey);
-    if (auth) setAuthor(auth);
-  }, [nostrAuthors]);
+    setAuthor(auth || getEmptyuserMetadata(data.pubkey));
+  }, [nostrAuthors, data.pubkey]);
 
   return (
     <>
@@ -258,7 +258,7 @@ const RankedZappers = ({ users, onClick }) => {
       let metadata = getUser(_.pubkey) || getEmptyuserMetadata(_.pubkey);
       return metadata;
     });
-  }, [nostrAuthors]);
+  }, [nostrAuthors, users]);
 
   return (
     <div className="fx-centered fx-end-h slide-right" onClick={onClick}>

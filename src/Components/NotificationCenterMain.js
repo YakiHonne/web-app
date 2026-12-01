@@ -6,7 +6,12 @@ import { useSelector } from "react-redux";
 import { getUser } from "@/Helpers/Controlers";
 import { ndkInstance } from "@/Helpers/NDKInstance";
 import Link from "next/link";
-import { getNoteTree } from "@/Helpers/ClientHelpers";
+import {
+  getEmbeddedRepost,
+  getNoteTree,
+  renderCustomEmojis,
+} from "@/Helpers/ClientHelpers";
+import { getEmojiMap } from "@/Helpers/EmojiTags";
 import Spinner from "@/Components/Spinner";
 import { customHistory } from "@/Helpers/History";
 import { useTranslation } from "react-i18next";
@@ -442,7 +447,10 @@ const Notification = React.memo(
                     />
                   </p>
                   <p className="p-four-lines">
-                    {notificationsDetails?.label_1}{" "}
+                    {renderCustomEmojis(
+                      notificationsDetails?.label_1,
+                      event.kind === 7 ? getEmojiMap(event.tags) : null,
+                    )}{" "}
                   </p>
                 </div>
                 <div className="fx-centered">
@@ -481,6 +489,7 @@ const Notification = React.memo(
                 <MinimalNoteView
                   note={notificationsDetails?.label_2}
                   pubkey={user.pubkey}
+                  tags={getContentTags(event, relatedEvent)}
                 />
               </div>
             </div>
@@ -509,6 +518,26 @@ const ActivateNotification = () => {
   );
 };
 
-const MinimalNoteView = React.memo(({ note, pubkey }) => {
-  return <>{getNoteTree(note, undefined, undefined, undefined, pubkey)}</>;
+// The text of a notification belongs to the reacted or reposted event.
+const getContentTags = (event, relatedEvent) => {
+  if (event.kind === 7) return relatedEvent?.tags;
+  if (event.kind === 6) return getEmbeddedRepost(event)?.tags;
+  return event.tags;
+};
+
+const MinimalNoteView = React.memo(({ note, pubkey, tags }) => {
+  return (
+    <>
+      {getNoteTree(
+        note,
+        undefined,
+        undefined,
+        undefined,
+        pubkey,
+        undefined,
+        undefined,
+        getEmojiMap(tags),
+      )}
+    </>
+  );
 });

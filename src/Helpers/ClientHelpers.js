@@ -10,6 +10,8 @@ import LNBCInvoice from "@/Components/LNBCInvoice";
 import Nip19Parsing from "@/Components/Nip19Parsing";
 import VideoLoader from "@/Components/VideoLoader";
 import BlossomMedia from "@/Components/BlossomMedia";
+import GitRepoCard, { GitRepoChip } from "@/Components/GitRepoCard";
+import { parseNostrGitURL } from "@/Helpers/GitRepos";
 import {
   isBlossomURI,
   parseBlossomURI,
@@ -38,6 +40,8 @@ import Icon from "@/Components/Icon";
 import { useVideoThumbnail } from "@/Hooks/useVideoThumbnail";
 import Carousel from "@/Components/Carousel";
 import { getNip22Refs, getThreadRefs } from "@/Helpers/Threads";
+import CustomEmoji from "@/Components/CustomEmoji";
+import { getEmojiMap, splitByEmojis } from "@/Helpers/EmojiTags";
 
 const NoteMediaContext = createContext(null);
 
@@ -331,6 +335,10 @@ let nostrClients = [
 const nostrSchemaRegex =
   /\b(naddr1|note1|nevent1|npub1|nprofile1|nsec1|nrelay1)[a-zA-Z0-9]+\b/;
 
+const NIP21_PREFIX_REGEX = /nostr:(?=(npub1|nprofile1|note1|nevent1|naddr1|nrelay1))/gi;
+
+const stripNIP21Prefix = (value) => value.replace(NIP21_PREFIX_REGEX, "");
+
 const doesContainNostrSchema = (url) => {
   try {
     const url_ = new URL(url);
@@ -345,39 +353,14 @@ const doesContainNostrSchema = (url) => {
   }
 };
 
-const CUSTOM_EMOJI_REGEX = /:([a-zA-Z0-9_+-]+):/g;
-
-const renderCustomEmojis = (text, emojiMap) => {
-  if (!emojiMap || !text || !text.includes(":")) return text;
-  CUSTOM_EMOJI_REGEX.lastIndex = 0;
-  if (!CUSTOM_EMOJI_REGEX.test(text)) return text;
-  CUSTOM_EMOJI_REGEX.lastIndex = 0;
-  const parts = [];
-  let lastIndex = 0;
-  let match;
-  while ((match = CUSTOM_EMOJI_REGEX.exec(text)) !== null) {
-    const url = emojiMap[match[1]];
-    if (!url) continue;
-    if (match.index > lastIndex) parts.push(text.slice(lastIndex, match.index));
-    parts.push(
-      <img
-        key={`${match[1]}-${match.index}`}
-        src={url}
-        alt={`:${match[1]}:`}
-        title={`:${match[1]}:`}
-        className="custom-emoji"
-        loading="lazy"
-      />,
-    );
-    lastIndex = match.index + match[0].length;
-  }
-  if (parts.length === 0) return text;
-  if (lastIndex < text.length) parts.push(text.slice(lastIndex));
+export const renderCustomEmojis = (text, emojiMap) => {
+  const parts = splitByEmojis(text, emojiMap);
+  if (!parts.some((part) => typeof part === "object")) return text;
   return parts.map((part, index) =>
-    typeof part === "string" ? (
-      <Fragment key={index}>{part}</Fragment>
+    typeof part === "object" ? (
+      <CustomEmoji key={index} shortcode={part.shortcode} url={part.url} />
     ) : (
-      part
+      <Fragment key={index}>{part}</Fragment>
     ),
   );
 };
@@ -402,7 +385,7 @@ export function getNoteTree(
 
   let totalMedia = 0;
   for (let i = 0; i < (isCollapsedNote ? wordsCount : tree.length); i++) {
-    const el_ = tree[i]?.replaceAll("nostr:", "") || "";
+    const el_ = stripNIP21Prefix(tree[i] || "");
     if (
       (/(https?:\/\/)/i.test(el_) || el_.startsWith("data:image")) &&
       !el_.includes("https://yakihonne.com/smart-widget-checker?naddr=") &&
@@ -421,14 +404,39 @@ export function getNoteTree(
   let mediaItems = [];
   let chipPositions = [];
   let maxChar = isCollapsedNote ? wordsCount : tree.length;
+  let pendingGitRepos = [];
+  const flushGitRepos = () => {
+    for (let gitRef of pendingGitRepos)
+      finalTree.push(<GitRepoCard key={`git-${gitRef.url}-${finalTree.length}`} gitRef={gitRef} />);
+    pendingGitRepos = [];
+  };
   for (let i = 0; i < maxChar; i++) {
-    const el = tree[i].replaceAll("nostr:", "");
+    const el = stripNIP21Prefix(tree[i] || "");
 
     const key = `${el}-${i}`;
     if (!el) {
       continue;
     }
-    if (el === "\n") {
+    if (el === "\n") flushGitRepos();
+    if (el.includes("nostr://")) {
+      const gitRef = parseNostrGitURL(el);
+      if (gitRef) {
+        finalTree.push(
+          <Fragment key={key}>
+            {gitRef.prefix}
+            <GitRepoChip gitRef={gitRef} />
+            {gitRef.suffix}{" "}
+          </Fragment>,
+        );
+        if (!minimal && !pendingGitRepos.some((item) => item.url === gitRef.url))
+          pendingGitRepos.push(gitRef);
+      } else
+        finalTree.push(
+          <span style={{ wordBreak: "break-word", color: "var(--dark-gray)" }} key={key}>
+            {el}{" "}
+          </span>,
+        );
+    } else if (el === "\n") {
       const last1 = finalTree[finalTree.length - 1];
       const last2 = finalTree[finalTree.length - 2];
       if (!(last1 && last1.type === "br" && last2 && last2.type === "br")) {
@@ -687,6 +695,8 @@ export function getNoteTree(
     }
   }
 
+  flushGitRepos();
+
   let trailingMediaIndices = new Set();
   if (useChipMode && chipPositions.length > 0) {
     let lastNonMediaIdx = -1;
@@ -919,6 +929,18 @@ export function getHighlightData(event) {
   };
 }
 
+export const getEmbeddedRepost = (event) => {
+  try {
+    let repostedEvent = event.content ? JSON.parse(event.content) : false;
+    return repostedEvent?.id && repostedEvent?.kind !== undefined ? repostedEvent : false;
+  } catch {
+    return false;
+  }
+};
+
+export const getRepostedId = (event) =>
+  event?.relatedEvent?.id || event?.repostedEventId || "";
+
 export const getParsedRepostedEvent = (event) => {
   if (!event?.kind) return false;
   if ([1, 1111, HIGHLIGHT_KIND].includes(event.kind))
@@ -946,12 +968,10 @@ export function getParsedNote(
       if (!isNotRoot && tag.length > 3 && tag[3] === "root") isNotRoot = tag;
       if (!isReply && tag.length > 3 && tag[3] === "reply") isReply = tag;
       if (!isProtected && tag[0] === "-") isProtected = tag;
-      if (tag[0] === "emoji" && tag[1] && tag[2]) {
-        if (!emojiMap) emojiMap = {};
-        emojiMap[tag[1]] = tag[2];
-      }
       if (!nip22Root && ["A", "E", "I"].includes(tag[0]) && tag[1]) nip22Root = tag;
     }
+
+    emojiMap = getEmojiMap(event.tags);
 
     if (event.kind === 1111 && nip22Root) {
       const refs = getNip22Refs(event);
@@ -1045,31 +1065,25 @@ export function getParsedNote(
       };
     }
 
-    if (event.kind === 6) {
-      if (!event.content) return;
-      let relatedEvent = getParsedNote(JSON.parse(event.content), true);
-      if (!relatedEvent) return false;
+    if (event.kind === 6 || event.kind === GENERIC_REPOST_KIND) {
+      let repostedEvent = getEmbeddedRepost(event);
+      let relatedEvent =
+        event.kind === 6
+          ? repostedEvent && getParsedNote(repostedEvent, true)
+          : getParsedRepostedEvent(repostedEvent);
+      if (relatedEvent) return { ...rawEvent, relatedEvent };
+      let repostedATag =
+        event.kind === GENERIC_REPOST_KIND
+          ? event.tags.find((tag) => tag[0] === "a" && tag[1])?.[1] || ""
+          : "";
+      let eTag = event.tags.find((tag) => tag[0] === "e" && /^[0-9a-f]{64}$/i.test(tag[1] || ""));
+      if (!repostedATag && !eTag) return false;
       return {
         ...rawEvent,
-        relatedEvent,
-      };
-    }
-    if (event.kind === GENERIC_REPOST_KIND) {
-      let repostedEvent = false;
-      try {
-        repostedEvent = event.content ? JSON.parse(event.content) : false;
-      } catch {
-        repostedEvent = false;
-      }
-      let relatedEvent = getParsedRepostedEvent(repostedEvent);
-      let repostedATag = repostedEvent
-        ? ""
-        : event.tags.find((tag) => tag[0] === "a" && tag[1])?.[1] || "";
-      if (!relatedEvent && !repostedATag) return false;
-      return {
-        ...rawEvent,
-        relatedEvent,
+        relatedEvent: false,
         repostedATag,
+        repostedEventId: repostedATag ? "" : eTag[1],
+        repostedEventRelay: repostedATag ? "" : eTag[2] || "",
       };
     }
     return false;
@@ -1089,10 +1103,7 @@ export function compactContent(note, pubkey) {
   let compactedContent = [];
   let index = 0;
   for (let word of content) {
-    let replacedNostrPrefix = word
-      .trim()
-      .replaceAll("nostr:", "")
-      .replaceAll("@", "");
+    let replacedNostrPrefix = stripNIP21Prefix(word.trim()).replaceAll("@", "");
     if (
       word.startsWith("data:image") ||
       /(https?:\/\/[^ ]*\.(?:gif|png|jpg|jpeg|webp))/i.test(word)

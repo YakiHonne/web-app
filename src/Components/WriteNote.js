@@ -1,10 +1,13 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import UploadFile from "@/Components/UploadFile";
 import Spinner from "@/Components/Spinner";
 import MentionSuggestions from "@/Components/MentionSuggestions";
 import { useDispatch, useSelector } from "react-redux";
 import { setToast, setToPublish } from "@/Store/Slides/Publishers";
 import { extractNip19, filterImetas } from "@/Helpers/Helpers";
+import { getEmojiTagsToPublish } from "@/Helpers/CustomEmojis";
+import useCustomEmojis from "@/Hooks/useCustomEmojis";
+import { getEmojiMapOf, hasShortcode } from "@/Helpers/EmojiTags";
 import { getNoteDraft, getNoteTree, updateNoteDraft } from "@/Helpers/ClientHelpers";
 import { InitEvent } from "@/Helpers/Controlers";
 import { encodeJWT, encryptEventData, shortenKey } from "@/Helpers/Encryptions";
@@ -93,6 +96,8 @@ export default function WriteNote({
   const [imetas, setImetas] = useState([]);
   const [selectedScheduleDate, setSelectedScheduleDate] = useState(undefined);
   const ref = useRef();
+  const { emojis } = useCustomEmojis(selectedTab === 1 && hasShortcode(note));
+  const emojiMap = useMemo(() => getEmojiMapOf(emojis), [emojis]);
 
   useEffect(() => {
     fetchPointsConfig();
@@ -196,17 +201,21 @@ export default function WriteNote({
 
       let imetasTags = filterImetas({ note, imetas });
 
+      setIsLoading(true);
+      let emojiTags = await getEmojiTagsToPublish(processedContent.content);
+      setIsLoading(false);
+
       if (isPaid) {
         publishAsPaid(
           processedContent.content,
-          [...tags, ...processedTags, ...imetasTags],
+          [...tags, ...processedTags, ...imetasTags, ...emojiTags],
           isProtected && singleRelayToPublish ? singleRelayToPublish : false,
           payMethod,
         );
       } else {
         publishAsFree(
           processedContent.content,
-          [...tags, ...processedTags, ...imetasTags],
+          [...tags, ...processedTags, ...imetasTags, ...emojiTags],
           isProtected && singleRelayToPublish ? singleRelayToPublish : false,
         );
       }
@@ -221,7 +230,7 @@ export default function WriteNote({
     }
   };
 
-  const publishHighlight = () => {
+  const publishHighlight = async () => {
     let tags = [
       [
         "client",
@@ -237,6 +246,8 @@ export default function WriteNote({
       let processedComment = extractNip19(comment);
       tags.push(["comment", processedComment.content]);
       tags.push(...processedComment.tags);
+      setIsLoading(true);
+      tags.push(...(await getEmojiTagsToPublish(processedComment.content)));
     }
     publishAsFree(
       highlight.text,
@@ -656,7 +667,9 @@ export default function WriteNote({
       )}
       <div
         ref={ref}
-        onClick={() => {
+        onClick={(e) => {
+          // Fields inside the composer (emoji and GIF search...) keep the cursor.
+          if (e.target.closest?.("input, textarea, button, .emoji-picker")) return;
           textareaRef?.current?.focus();
         }}
       >
@@ -783,7 +796,7 @@ export default function WriteNote({
                     <h5 className="gray-c">{t("Ao1TlO5")}</h5>
                     {note?.trim() && (
                       <div className="fit-container" dir="auto">
-                        {getNoteTree(note, false, false, undefined, userKeys?.pub)}
+                        {getNoteTree(note, false, false, undefined, userKeys?.pub, false, null, emojiMap)}
                       </div>
                     )}
                     <HighlightCard highlight={{ ...highlight.preview, comment: note?.trim() || "" }} />
@@ -834,7 +847,10 @@ export default function WriteNote({
                 setIsUploadsLoading={() => null}
                 setImetas={(data) => setImetas((prev) => [...prev, ...data])}
               />
-              <Emojis setEmoji={(data) => handleInsertTextInPosition(data)} />
+              <Emojis
+                custom={true}
+                setEmoji={(data) => handleInsertTextInPosition(data)}
+              />
               <div style={{ position: "relative" }}>
                 <div
                   className="p-small box-pad-v-s box-pad-h-s pointer fx-centered"

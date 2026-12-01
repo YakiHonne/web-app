@@ -8,7 +8,7 @@ import React, {
 } from "react";
 import { useSelector } from "react-redux";
 import { filterContent, getBackupWOTList } from "@/Helpers/Encryptions";
-import { getParsedNote } from "@/Helpers/ClientHelpers";
+import { getParsedNote, getRepostedId } from "@/Helpers/ClientHelpers";
 import ArrowUp from "@/Components/ArrowUp";
 import KindSix from "@/Components/KindSix";
 import { saveUsers } from "@/Helpers/DB";
@@ -62,13 +62,13 @@ const notesReducer = (notes, action) => {
               (_) =>
                 _.id === note.id ||
                 (REPOST_KINDS.includes(note.kind) &&
-                  note.relatedEvent &&
-                  (note.relatedEvent.id === _.id ||
-                    note.relatedEvent.id === _.relatedEvent?.id)) ||
+                  getRepostedId(note) &&
+                  (getRepostedId(note) === _.id ||
+                    getRepostedId(note) === getRepostedId(_))) ||
                 (REPOST_KINDS.includes(_.kind) &&
-                  _.relatedEvent &&
-                  (_.relatedEvent.id === note.id ||
-                    _.relatedEvent.id === note.relatedEvent?.id)),
+                  getRepostedId(_) &&
+                  (getRepostedId(_) === note.id ||
+                    getRepostedId(_) === getRepostedId(note))),
             ) === index
           )
             return note;

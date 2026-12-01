@@ -242,7 +242,7 @@ export default function Curation({ event, userProfile }) {
                         className="orange-c p-one-line"
                         style={{ maxWidth: "200px" }}
                       >
-                        <CheckNOSTRClient client={curation.client} />
+                        <CheckNOSTRClient client={curation.client} clientName={curation.clientName} />
                       </span>
                       <p className="gray-c p-medium">&#8226;</p>
                       <div className="fx-start-h fx-centered">

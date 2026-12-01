@@ -59,6 +59,10 @@ const PublishingClient = dynamic(() => import("@/Components/Publishing"), {
 const InitiateCashu = dynamic(() => import("@/Components/InitiateCashu"), {
   ssr: false,
 });
+const EmojiPacksHost = dynamic(
+  () => import("@/Components/EmojiPack/EmojiPacksHost"),
+  { ssr: false },
+);
 const UpgradeSheetHost = dynamic(() => import("@/Components/UpgradeSheetHost"), {
   ssr: false,
 });
@@ -241,6 +245,7 @@ function App({ Component, pageProps }) {
         <IinitiateNotifications />
         <InitiateCashu />
         <UpgradeSheetHost />
+        <EmojiPacksHost />
         <PublishResultHostClient />
         <OnboardingHost />
         <YakiConnectPromptHost />

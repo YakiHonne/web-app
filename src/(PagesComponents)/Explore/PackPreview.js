@@ -15,7 +15,7 @@ import AddPack from "@/Components/ContentSettings/ContentSource/AddPack";
 import Icon from "@/Components/Icon";
 
 export default function PackPreview({ pack, noRedirect = false }) {
-  let url = pack.kind === 39089 ? "/pack/s?d=" + pack.d : "/pack/m?d=" + pack.d;
+  let url = pack.kind === 39089 ? "/pack/s?d=" + encodeURIComponent(pack.d) : "/pack/m?d=" + encodeURIComponent(pack.d);
   const { t } = useTranslation();
   const { userProfile } = useUsersProfile(pack.pubkey);
   const { isAllFollowing, followUnfollowBulk, isFollowLoading } =

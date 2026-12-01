@@ -40,17 +40,25 @@ const content = [
 ];
 
 export const updatesList = [
+  "Added profile status with an optional link and expiry, shown as a cloud above your picture.",
+  "Added custom emojis: use, browse and create emoji packs.",
+  "Added zap goals for articles: set a target in sats when publishing, and readers see a progress bar that fills as people zap.",
+  "Added support for nostr:// git repository links (NIP-34), which now show correctly in notes.",
+  "Reposts with empty content now show the original note.",
+  "Fixed the editor opening empty when editing an existing article.",
+  "Fixed the name of the app an article was published with not showing correctly.",
+  "Fixed some comments (kind 1111) opening a 404 page instead of the comment.",
   "Fixed an issue where following or unfollowing could overwrite your follow list with an older or empty copy.",
   "Added support for blossom image links (BUD-10), shown like any other image in notes and galleries.",
 ];
 
-export const proUpdatesVersion = "1.0.2";
+export const proUpdatesVersion = "1.0.3";
 
 export const proUpdatesList = [
-  "Fixed issues related to publishing premium content.",
-  "Added BLOSSOM servers managements in settings.",
-  "Added more filters on content page for notes and articles.",
-  "General bug fixes.",
+  "Added zap goals for articles: set a target in sats when publishing, and keep, replace or remove it when editing.",
+  "Fixed edited articles losing their topic tags, premium setting and original publish date.",
+  "Fixed error and success messages not showing across the app.",
+  "Fixed the page reloading after upgrading with Lightning, which lost unsaved writing.",
 ];
 
 export default function YakiIntro() {

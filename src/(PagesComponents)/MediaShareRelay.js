@@ -6,7 +6,7 @@ import React, {
   Fragment,
 } from "react";
 import { useSelector } from "react-redux";
-import { getParsedNote } from "@/Helpers/ClientHelpers";
+import { getParsedNote, getRepostedId } from "@/Helpers/ClientHelpers";
 import ArrowUp from "@/Components/ArrowUp";
 import YakiIntro from "@/Components/YakiIntro";
 import KindSix from "@/Components/KindSix";
@@ -44,11 +44,13 @@ const notesReducer = (notes, action) => {
               (_) =>
                 _.id === note.id ||
                 (note.kind === 6 &&
-                  (note.relatedEvent.id === _.id ||
-                    note.relatedEvent.id === _.relatedEvent?.id)) ||
+                  getRepostedId(note) &&
+                  (getRepostedId(note) === _.id ||
+                    getRepostedId(note) === getRepostedId(_))) ||
                 (_.kind === 6 &&
-                  (_.relatedEvent.id === note.id ||
-                    _.relatedEvent.id === note.relatedEvent?.id))
+                  getRepostedId(_) &&
+                  (getRepostedId(_) === note.id ||
+                    getRepostedId(_) === getRepostedId(note)))
             ) === index
           )
             return note;

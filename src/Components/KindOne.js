@@ -11,6 +11,7 @@ import { setToast } from "@/Store/Slides/Publishers";
 import { getSubData, getUser, translate } from "@/Helpers/Controlers";
 import useNoteStats from "@/Hooks/useNoteStats";
 import Comments from "@/Components/Reactions/Comments";
+import StatusCloud from "@/Components/UserStatus/StatusCloud";
 import { saveUsers } from "@/Helpers/DB";
 import CommentsSection from "@/Components/CommentsSection";
 import {
@@ -28,6 +29,7 @@ import NotesComment from "@/Components/NotesComment";
 import { nip19 } from "nostr-tools";
 import EventOptions from "@/Components/ElementOptions/EventOptions";
 import { customHistory } from "@/Helpers/History";
+import { getEmojiMap } from "@/Helpers/EmojiTags";
 import PostReaction from "./PostReaction";
 import useIsMute from "@/Hooks/useIsMute";
 import useCustomizationSettings from "@/Hooks/useCustomizationSettings";
@@ -212,10 +214,7 @@ function KindOne({
           event.pubkey,
           false,
           `slider-${event.id}`,
-          (event.tags || []).reduce((map, tag) => {
-            if (tag[0] === "emoji" && tag[1] && tag[2]) map[tag[1]] = tag[2];
-            return map;
-          }, {}),
+          getEmojiMap(event.tags),
         );
         setTranslatedNote(noteTree);
         setShowTranslation(true);
@@ -348,15 +347,18 @@ function KindOne({
               overflow: "visible",
             }}
           >
-            <div className="fit-container fx-centered fx-start-h fx-start-v note-card-row">
+            <div className="fit-container fx-centered fx-start-h fx-start-v note-card-row status-cloud-host">
               <div className="note-card-avatar fx-centered fx-col">
-                <UserProfilePic
-                  size={40}
-                  mainAccountUser={false}
-                  user_id={userProfile.pubkey}
-                  img={userProfile.picture}
-                  metadata={minimal ? undefined : userProfile}
-                />
+                <span className="status-cloud-anchor">
+                  <UserProfilePic
+                    size={40}
+                    mainAccountUser={false}
+                    user_id={userProfile.pubkey}
+                    img={userProfile.picture}
+                    metadata={minimal ? undefined : userProfile}
+                  />
+                  {!minimal && <StatusCloud pubkey={event.pubkey} />}
+                </span>
 
               </div>
               <div
@@ -368,13 +370,16 @@ function KindOne({
                 <div className="fx-scattered fit-container note-card-header">
                   <div className="fx-centered" style={{ gap: "8px" }}>
                     <div className="fx-centered note-card-avatar-mobile">
-                      <UserProfilePic
-                        size={36}
-                        mainAccountUser={false}
-                        user_id={userProfile.pubkey}
-                        img={userProfile.picture}
-                        metadata={minimal ? undefined : userProfile}
-                      />
+                      <span className="status-cloud-anchor">
+                        <UserProfilePic
+                          size={36}
+                          mainAccountUser={false}
+                          user_id={userProfile.pubkey}
+                          img={userProfile.picture}
+                          metadata={minimal ? undefined : userProfile}
+                        />
+                        {!minimal && <StatusCloud pubkey={event.pubkey} />}
+                      </span>
                     </div>
                     <div className="fx-centered" style={{ gap: "3px" }}>
                       <div className="fx-centered" style={{ gap: "3px" }}>

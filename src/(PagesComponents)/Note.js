@@ -4,6 +4,7 @@ import HighlightSelectionPopup from "@/Components/HighlightSelectionPopup";
 import ArrowUp from "@/Components/ArrowUp";
 import UserProfilePic from "@/Components/UserProfilePic";
 import Date_ from "@/Components/Date_";
+import StatusCloud from "@/Components/UserStatus/StatusCloud";
 import Spinner from "@/Components/Spinner";
 import { useDispatch, useSelector } from "react-redux";
 import { setToast } from "@/Store/Slides/Publishers";
@@ -30,6 +31,7 @@ import Backbar from "@/Components/Backbar";
 import { getContentTranslationConfig, straightUp } from "@/Helpers/Helpers";
 import ShowUsersList from "@/Components/ShowUsersList";
 import { customHistory } from "@/Helpers/History";
+import { getEmojiMap } from "@/Helpers/EmojiTags";
 import { nip19 } from "nostr-tools";
 import { saveUsers } from "@/Helpers/DB";
 import Icon from "@/Components/Icon";
@@ -138,6 +140,9 @@ export default function Note({ event, nevent }) {
           undefined,
           undefined,
           note.pubkey,
+          undefined,
+          undefined,
+          getEmojiMap(note.tags),
         );
         setTranslatedNote(noteTree);
         setShowTranslation(true);
@@ -245,14 +250,17 @@ export default function Note({ event, nevent }) {
                 style={{ paddingBottom: "3rem", gap: 0 }}
               >
                 <div className="fit-container fx-scattered fx-start-v">
-                  <div className="fx-centered fit-container fx-start-h box-pad-h-m box-marg-s">
-                    <UserProfilePic
-                      img={userProfile.picture}
-                      size={64}
-                      mainAccountUser={false}
-                      user_id={note.pubkey}
-                      metadata={userProfile}
-                    />
+                  <div className="fx-centered fit-container fx-start-h box-pad-h-m box-marg-s status-cloud-host">
+                    <span className="status-cloud-anchor">
+                      <UserProfilePic
+                        img={userProfile.picture}
+                        size={64}
+                        mainAccountUser={false}
+                        user_id={note.pubkey}
+                        metadata={userProfile}
+                      />
+                      <StatusCloud pubkey={note.pubkey} />
+                    </span>
                     <div className="box-pad-h-m fx-centered fx-col fx-start-v">
                       <div className="fx-centered">
                         <h4>{userProfile.display_name || userProfile.name}</h4>

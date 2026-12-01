@@ -25,6 +25,8 @@ import useCreatorSubscription from "@/Hooks/useCreatorSubscription";
 import SubscriptionButton from "@/Components/SubscriptionButton";
 import { iconsNames } from "@/Content/IconV2URL";
 import Badge from "@/Helpers/Badge";
+import ProfileZapGoal from "@/Components/ZapGoal/ProfileZapGoal";
+import StatusCloud from "@/Components/UserStatus/StatusCloud";
 
 export default function UserMetadata({ user }) {
   const { t } = useTranslation();
@@ -171,12 +173,15 @@ export default function UserMetadata({ user }) {
               className="fx-centered fx-end-v fit-container"
               style={{ columnGap: "16px" }}
             >
-              <UserPP
-                size={128}
-                src={user?.picture}
-                user_id={user?.pubkey}
-                setSelectedItemInCarousel={handleCarouselItems}
-              />
+              <span className="status-cloud-anchor">
+                <UserPP
+                  size={128}
+                  src={user?.picture}
+                  user_id={user?.pubkey}
+                  setSelectedItemInCarousel={handleCarouselItems}
+                />
+                <StatusCloud pubkey={id} place="profile" maxStale={30 * 1000} />
+              </span>
               <div className="fit-container fx-scattered fx-end-h box-marg-s">
                 <div className="fx-centered">
                   <div>
@@ -334,6 +339,7 @@ export default function UserMetadata({ user }) {
         </div>
         <div className="fit-container box-pad-h-m">
           <SubscriptionButton pubkey={id} />
+          <ProfileZapGoal pubkey={id} />
         </div>
       </div>
     </>

@@ -19,6 +19,7 @@ import {
 import useQuotaGuard, { getErrorReason, getErrorStatus } from "@/Hooks/useQuotaGuard";
 import useAccess from "@/Hooks/useAccess";
 import { openUpgradeSheet } from "@/Store/Slides/Upgrade";
+import { getProfileTags } from "@/Helpers/ProfileTags";
 
 const DEBOUNCE_MS = 500;
 
@@ -202,7 +203,7 @@ export default function useOnboarding({
   useEffect(() => () => abortRef.current?.abort(), []);
 
   const publishMetadata = useCallback(
-    ({ nip05, wallet, walletAddress: createdAddress }) => {
+    async ({ nip05, wallet, walletAddress: createdAddress }) => {
       const nip05Address = nip05 ? `${nip05}@yakihonne.com` : "";
       const lud16Address =
         createdAddress || (wallet ? `${wallet}@wallet.yakihonne.com` : "");
@@ -217,12 +218,13 @@ export default function useOnboarding({
       )
         return;
 
+      const tags = await getProfileTags(userKeys?.pub);
       dispatch(
         setToPublish({
           userKeys,
           kind: 0,
           content: JSON.stringify(content),
-          tags: [],
+          tags,
           allRelays: userRelays,
         }),
       );

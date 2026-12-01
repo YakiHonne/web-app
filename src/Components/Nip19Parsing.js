@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   getEmptyuserMetadata,
   getHex,
@@ -24,6 +24,13 @@ const ZapPollsComp = dynamic(
   () => import("@/Components/SmartWidget/ZapPollsComp"),
   { ssr: false },
 );
+const EmojiPackCard = dynamic(
+  () => import("@/Components/EmojiPack/EmojiPackCard"),
+  { ssr: false },
+);
+const ZapGoalCard = dynamic(() => import("@/Components/ZapGoal/ZapGoalCard"), {
+  ssr: false,
+});
 import UserProfilePic from "./UserProfilePic";
 import { getLinkFromAddr } from "@/Helpers/Helpers";
 import UnsupportedKindPreview from "./UnsupportedKindPreview";
@@ -33,6 +40,10 @@ import {
 } from "@/Helpers/utils/eventsCache";
 import MediaEventPreview from "./MediaEventPreview";
 import { requestEntity } from "@/Helpers/NostrEntityBatcher";
+import GitRepoCard, { GitRepoChip } from "@/Components/GitRepoCard";
+import { getGitRefFromNaddr } from "@/Helpers/GitRepos";
+import { ZAP_GOAL_KIND, parseZapGoal } from "@/Helpers/ZapGoals";
+import { EMOJI_PACK_KIND, parseEmojiPack } from "@/Helpers/CustomEmojis";
 
 const getPreviouslyCachedEvent = (addr) => {
   try {
@@ -65,6 +76,8 @@ const getPreviouslyCachedEvent = (addr) => {
     if (addr_.startsWith("nevent") || addr_.startsWith("note")) {
       let data = nip19.decode(addr_);
       let event = getEventFromCache(data.data.id || data.data);
+      if (event?.kind === ZAP_GOAL_KIND)
+        return parseZapGoal(event) ? event : false;
       return event ? getParsedNote(event, true) : false;
     }
     return false;
@@ -81,6 +94,14 @@ const setNewlyFetchedEventToCache = (event) => {
     id = getParsedRepEvent(event).aTag;
   setEventFromCache(id, event.rawEvent());
 };
+const getRelayHint = (addr) => {
+  try {
+    return nip19.decode(addr).data.relays?.[0] || "";
+  } catch {
+    return "";
+  }
+};
+
 function Nip19Parsing({ addr, minimal = false }) {
   const [event, setEvent] = useState(getPreviouslyCachedEvent(addr));
   const [isLoading, setIsLoading] = useState(true);
@@ -88,6 +109,8 @@ function Nip19Parsing({ addr, minimal = false }) {
   const [isUnsupported, setIsUnsupported] = useState(false);
   const [url, setUrl] = useState(getLinkFromAddr(addr));
   const { t } = useTranslation();
+  const zapGoal = useMemo(() => parseZapGoal(event || null), [event]);
+  const emojiPack = useMemo(() => parseEmojiPack(event || null), [event]);
   useEffect(() => {
     if (event) return;
     let filter = [];
@@ -183,7 +206,10 @@ function Nip19Parsing({ addr, minimal = false }) {
           setEvent(parsedEvent);
           setIsLoading(false);
         }
-        if ([6969, 30033].includes(event.kind)) {
+        const isValidGoal =
+          event.kind === ZAP_GOAL_KIND && !!parseZapGoal(event.rawEvent());
+        if (isValidGoal) setEvent(event.rawEvent());
+        if ([6969, 30033, EMOJI_PACK_KIND].includes(event.kind)) {
           setEvent(event.rawEvent());
           setIsLoading(false);
         }
@@ -220,8 +246,9 @@ function Nip19Parsing({ addr, minimal = false }) {
           });
         }
         if (
+          !isValidGoal &&
           ![
-            0, 1, 1111, 9802, 6969, 30033, 30031, 30004, 30005, 30023, 34235, 22, 21,
+            0, 1, 1111, 9802, 6969, 30033, EMOJI_PACK_KIND, 30031, 30004, 30005, 30023, 34235, 22, 21,
           ].includes(event.kind)
         ) {
           setIsUnsupported(true);
@@ -312,6 +339,16 @@ function Nip19Parsing({ addr, minimal = false }) {
                 <KindOne event={event} reactions={false} minimal={true} />
               </div>
             )}
+            {zapGoal && (
+              <div className="fit-container" style={{ paddingTop: ".5rem" }}>
+                <ZapGoalCard goal={zapGoal} />
+              </div>
+            )}
+            {emojiPack && (
+              <div className="fit-container" style={{ paddingTop: ".5rem" }}>
+                <EmojiPackCard pack={emojiPack} showKind={true} />
+              </div>
+            )}
             {event?.kind === 6969 && (
               <div className="fit-container" style={{ paddingTop: ".5rem" }}>
                 <ZapPollsComp event={event} />
@@ -400,6 +437,18 @@ function Nip19Parsing({ addr, minimal = false }) {
         img={event.picture}
       />
     );
+  if (emojiPack)
+    return minimal ? (
+      <span>{emojiPack.title}</span>
+    ) : (
+      <div className="fit-container" style={{ margin: ".5rem 0" }}>
+        <EmojiPackCard
+          pack={emojiPack}
+          hint={getRelayHint(addr)}
+          showKind={true}
+        />
+      </div>
+    );
   if (event.kind === 30031)
     return (
       <div className="fit-container box-pad-v-s">
@@ -456,10 +505,16 @@ function Nip19Parsing({ addr, minimal = false }) {
     );
 }
 
+function Nip19Entity({ addr, minimal = false }) {
+  const gitRef = getGitRefFromNaddr(addr);
+  if (gitRef) return minimal ? <GitRepoChip gitRef={gitRef} /> : <GitRepoCard gitRef={gitRef} />;
+  return <Nip19Parsing addr={addr} minimal={minimal} />;
+}
+
 const areEqual = (prevProps, nextProps) => {
   return (
     prevProps.addr === nextProps.addr && prevProps.minimal === nextProps.minimal
   );
 };
 
-export default React.memo(Nip19Parsing, areEqual);
+export default React.memo(Nip19Entity, areEqual);

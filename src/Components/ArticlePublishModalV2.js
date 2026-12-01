@@ -12,6 +12,19 @@ import Button from "@/Components/UI/Button";
 import { InitEvent, publishEvent, saveRelayMetadata } from "@/Helpers/Controlers";
 import { getRelayMetadata } from "@/Helpers/utils/relayMetadataCache";
 import { useTranslation } from "react-i18next";
+import useAccess from "@/Hooks/useAccess";
+import { useGoalById } from "@/Hooks/useZapGoal";
+import ZapGoalForm, {
+  EMPTY_GOAL,
+  GOAL_ERRORS,
+  useGoalWalletError,
+} from "@/Components/ZapGoal/ZapGoalForm";
+import {
+  FREE_ZAP_GOAL_LIMIT,
+  ZAP_GOAL_KIND,
+  getGoalError,
+  publishZapGoal,
+} from "@/Helpers/ZapGoals";
 
 const CLIENT_TAG = [
   "client",
@@ -57,6 +70,7 @@ export default function ArticlePublishModalV2({
   editEventId = "",
   editPublishedAt,
   editKind,
+  editGoalTag = null,
 }) {
   const { t } = useTranslation();
   const dispatch = useDispatch();
@@ -72,6 +86,17 @@ export default function ArticlePublishModalV2({
   const [isDragging, setIsDragging] = useState(false);
   const [isPremium, setIsPremium] = useState(false);
   const coverInputRef = useRef(null);
+  const { isPaid } = useAccess();
+  const walletError = useGoalWalletError();
+  // "keep" the article's goal, publish a "new" one, or "none".
+  const [goalMode, setGoalMode] = useState(editGoalTag ? "keep" : "none");
+  const keepGoal = goalMode === "keep";
+  const [goal, setGoal] = useState(EMPTY_GOAL);
+  const currentGoal = useGoalById(editGoalTag?.[1], editGoalTag?.[2]);
+  // Both survive a failed publish, so a retry targets the same article and
+  // reuses the goal that already went out.
+  const dTagRef = useRef(editId || nanoid());
+  const publishedGoalRef = useRef(null);
 
   const words = wordCount(postContent);
   const mins = readTime(postContent);
@@ -102,10 +127,47 @@ export default function ArticlePublishModalV2({
       dispatch(setToast({ type: 2, desc: t("AObcHKL") }));
       return;
     }
+    // Drafts never create a goal, they only carry one that already exists.
+    const withNewGoal = kind === 30023 && goalMode === "new";
+    if (withNewGoal) {
+      const goalError = walletError || getGoalError(goal, { isPaid });
+      if (goalError) {
+        dispatch(
+          setToast({
+            type: 2,
+            desc: t(GOAL_ERRORS[goalError], {
+              max: FREE_ZAP_GOAL_LIMIT.toLocaleString("en"),
+            }),
+          }),
+        );
+        return;
+      }
+    }
     setIsLoading(true);
 
     const created_at = Math.floor(Date.now() / 1000);
-    const dTag = editId || nanoid();
+    const dTag = dTagRef.current;
+
+    let goalTag = keepGoal ? editGoalTag : null;
+    if (withNewGoal) {
+      const key = JSON.stringify(goal);
+      if (publishedGoalRef.current?.key !== key) {
+        const published = await publishZapGoal(
+          { ...goal, aTag: `30023:${userKeys.pub}:${dTag}`, userRelays },
+          userKeys,
+        );
+        if (!published) {
+          setIsLoading(false);
+          dispatch(setToast({ type: 2, desc: t("AOEq3Gy") }));
+          return;
+        }
+        publishedGoalRef.current = {
+          key,
+          tag: ["goal", published.goal.id, published.relay],
+        };
+      }
+      goalTag = publishedGoalRef.current.tag;
+    }
 
     const userTags = tagsInput
       .split(",")
@@ -134,6 +196,7 @@ export default function ArticlePublishModalV2({
       ["title", title],
       ["summary", summary],
       ...(isPremium ? [["-"], ["nip63"]] : []),
+      ...(goalTag ? [cloneTag(goalTag)] : []),
       ...userTags,
       ...processedContent.tags.filter((t_) => t_[0] !== "t").map(cloneTag),
       ...imetas.map(cloneTag),
@@ -182,6 +245,20 @@ export default function ArticlePublishModalV2({
       return;
     }
 
+    if (editGoalTag && !keepGoal && currentGoal?.pubkey === userKeys.pub) {
+      const goalDeletion = await InitEvent(
+        5,
+        "",
+        [
+          ["e", editGoalTag[1]],
+          ["k", String(ZAP_GOAL_KIND)],
+        ],
+        undefined,
+        userKeys,
+      );
+      if (goalDeletion) await publishEvent(goalDeletion, []);
+    }
+
     if (kind === 30024) {
       dispatch(setToast({ type: 1, desc: t("ARWJbjS") }));
       exit();
@@ -210,8 +287,8 @@ export default function ArticlePublishModalV2({
 
   return (
     <Overlay exit={exit} width={600}>
-      <div className="fx-centered fx-col fit-container fx-gap-v-l">
-        <div className="fit-container box-pad-h-m box-pad-v-m">
+      <div className="article-publish">
+        <div className="article-publish-section" style={{ gap: "8px" }}>
           <h3 style={{ margin: 0 }}>{t("Ag2ZgtO")}</h3>
           <p>
             <span className="c1-c">{words.toLocaleString()}</span>{" "}
@@ -222,7 +299,7 @@ export default function ArticlePublishModalV2({
           </p>
         </div>
 
-        <div className="fit-container fx-col box-pad-h-m">
+        <div className="article-publish-section">
           <input
             type="text"
             className="if ifs-full"
@@ -240,7 +317,7 @@ export default function ArticlePublishModalV2({
           />
         </div>
 
-        <div className="fit-container fx-col box-pad-h-m" style={{ gap: "8px" }}>
+        <div className="article-publish-section">
           <p className="gray-c">{t("AkUqJiz")}</p>
 
           {coverUrl ? (
@@ -331,7 +408,7 @@ export default function ArticlePublishModalV2({
           )}
         </div>
 
-        <div className="fit-container fx-col box-pad-h-m" style={{ gap: "6px" }}>
+        <div className="article-publish-section">
           <p className="gray-c">{t("ApFiOFA")}</p>
           <textarea
             placeholder={t("AK1Oxyn")}
@@ -348,14 +425,14 @@ export default function ArticlePublishModalV2({
               paddingTop: "4px",
               paddingBottom: "4px",
               outline: "none",
-              fontSize: "0.95rem",
+              fontSize: "1rem",
               lineHeight: 1.6,
               fontFamily: "inherit",
             }}
           />
         </div>
 
-        <div className="fit-container fx-col box-pad-h-m" style={{ gap: "8px" }}>
+        <div className="article-publish-section">
           <p className="gray-c">{t("AFK78FS")}</p>
           <input
             type="text"
@@ -365,7 +442,7 @@ export default function ArticlePublishModalV2({
             onChange={(e) => setTagsInput(e.target.value)}
           />
           {parsedTags.length > 0 && (
-            <div className="fx-centered fx-start-h fx-wrap" style={{ gap: "6px" }}>
+            <div className="fx-centered fx-start-h fx-wrap" style={{ gap: "8px" }}>
               {parsedTags.map((tag) => (
                 <span
                   key={tag}
@@ -374,7 +451,7 @@ export default function ArticlePublishModalV2({
                     alignItems: "center",
                     padding: "4px 12px",
                     borderRadius: "20px",
-                    fontSize: "0.8rem",
+                    fontSize: "1rem",
                     fontWeight: 500,
                     backgroundColor: "rgba(247,88,22,0.1)",
                     color: "var(--c1)",
@@ -388,14 +465,67 @@ export default function ArticlePublishModalV2({
           )}
         </div>
 
+        <div className="article-publish-section" style={{ gap: "16px" }}>
+          <div className="fit-container fx-scattered">
+            <div className="fx-centered fx-col fx-start-v">
+              <p>{t(editGoalTag ? "AmajdJ1" : "AF56hUU")}</p>
+              {!editGoalTag && <p className="gray-c">{t("AgZeZdg")}</p>}
+            </div>
+            <Toggle
+              status={goalMode !== "none"}
+              setStatus={(status) => {
+                if (isLoading) return;
+                if (!status) setGoalMode("none");
+                else setGoalMode(editGoalTag ? "keep" : "new");
+              }}
+            />
+          </div>
+          {editGoalTag && (
+            <div className="article-goal">
+              <div
+                className={`article-goal-text ${keepGoal ? "" : "article-goal-off"}`}
+                dir="auto"
+              >
+                <p>{currentGoal?.description || t("AmajdJ1")}</p>
+                {currentGoal && (
+                  <p className="gray-c">
+                    {currentGoal.target.toLocaleString("en")} {t("A8ck81V")}
+                  </p>
+                )}
+              </div>
+              {goalMode !== "none" && (
+                <Button
+                  label={t(keepGoal ? "AXn5cHd" : "AKp7gTe")}
+                  type="gray"
+                  onClick={() => setGoalMode(keepGoal ? "new" : "keep")}
+                  disabled={isLoading}
+                />
+              )}
+            </div>
+          )}
+          {editGoalTag && !keepGoal && (
+            <p className={goalMode === "none" ? "red-c" : ""}>
+              {t(goalMode === "none" ? "AWd9rMv" : "AZq4rPl")}
+            </p>
+          )}
+          {goalMode === "new" && (
+            <ZapGoalForm
+              value={goal}
+              onChange={setGoal}
+              walletError={walletError}
+              note={editKind === 30023 ? "" : t("ALB56qm")}
+            />
+          )}
+        </div>
+
         <div
-          className="fit-container fx-scattered box-pad-h-m box-pad-v-m"
+          className="article-publish-section"
           style={{
-            borderTop: "1px solid var(--dim-border)",
-            paddingTop: "12px",
+            borderTop: "1px solid var(--pale-gray)",
+            paddingTop: "24px",
           }}
         >
-          <div className="fx-centered fx-gap-h">
+          <div className="fx-centered fx-start-h fx-wrap" style={{ gap: "12px" }}>
             {editKind !== 30023 && (
               <Button
                 label={t("AjbW7pt")}

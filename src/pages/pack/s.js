@@ -12,7 +12,7 @@ const ClientComponent = dynamic(
 
 export default function index({ dTag, event }) {
   let data = {
-    path: `pack/s${dTag ? `?d=${dTag}` : ""}`,
+    path: `pack/s${dTag ? `?d=${encodeURIComponent(dTag)}` : ""}`,
     title: event?.title || "Notes from a starter pack",
     description:
       event?.description ||

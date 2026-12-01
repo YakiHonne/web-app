@@ -1210,7 +1210,7 @@ export const saveNostrClients = async () => {
         (client_1, client_2) => client_1.created_at - client_2.created_at,
       );
       let until = undefined;
-      if (sortedClients.length > 0) until = sortedClients[0];
+      if (sortedClients.length > 0) until = sortedClients[0].created_at;
 
       let clients = await getNostrClients(until);
 

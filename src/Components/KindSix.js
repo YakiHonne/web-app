@@ -12,6 +12,7 @@ import LinkRepEventPreview from "@/Components/LinkRepEventPreview";
 import { getSubData, getUser } from "@/Helpers/Controlers";
 import { getParsedRepostedEvent } from "@/Helpers/ClientHelpers";
 import { getEventFromCache, setEventFromCache } from "@/Helpers/utils/eventsCache";
+import { relaysOnPlatform } from "@/Content/Relays";
 
 const NOTE_KINDS = [1, 1111, 9802];
 const REP_EVENT_KINDS = [30023, 30004, 30005, 34235];
@@ -24,7 +25,8 @@ export default function KindSix({ event }) {
   const [showReposts, setShowReposts] = useState(false);
   const [relatedEvent, setRelatedEvent] = useState(() => {
     if (event.relatedEvent) return event.relatedEvent;
-    const cached = event.repostedATag ? getEventFromCache(event.repostedATag) : null;
+    const cacheKey = event.repostedATag || event.repostedEventId;
+    const cached = cacheKey ? getEventFromCache(cacheKey) : null;
     return cached ? getParsedRepostedEvent(cached) : false;
   });
   const { isMuted: isMutedId } = useIsMute(relatedEvent?.id, "e");
@@ -38,20 +40,33 @@ export default function KindSix({ event }) {
   );
 
   useEffect(() => {
-    if (relatedEvent || !event.repostedATag) return;
-    const [kind, pubkey, ...identifier] = event.repostedATag.split(":");
-    if (!kind || !pubkey) return;
+    const cacheKey = event.repostedATag || event.repostedEventId;
+    if (relatedEvent || !cacheKey) return;
+    let filter = null;
+    let relayUrls = [];
+    if (event.repostedATag) {
+      const [kind, pubkey, ...identifier] = event.repostedATag.split(":");
+      if (!kind || !pubkey) return;
+      filter = { kinds: [parseInt(kind)], authors: [pubkey], "#d": [identifier.join(":")] };
+    } else {
+      filter = { ids: [event.repostedEventId] };
+      if (/^wss?:\/\//i.test(event.repostedEventRelay))
+        relayUrls = [...new Set([event.repostedEventRelay, ...relaysOnPlatform])];
+    }
     let cancelled = false;
     const fetchRepostedEvent = async () => {
       try {
         const res = await getSubData(
-          [{ kinds: [parseInt(kind)], authors: [pubkey], "#d": [identifier.join(":")] }],
-          2500
+          [filter],
+          2500,
+          relayUrls,
+          undefined,
+          event.repostedATag ? undefined : 1,
         );
         const found = res.data[0];
         if (!found || cancelled) return;
         const raw = (found.rawEvent && found.rawEvent()) || found;
-        setEventFromCache(event.repostedATag, raw);
+        setEventFromCache(cacheKey, raw);
         const parsed = getParsedRepostedEvent(raw);
         if (parsed) setRelatedEvent(parsed);
       } catch (err) {
@@ -62,7 +77,7 @@ export default function KindSix({ event }) {
     return () => {
       cancelled = true;
     };
-  }, [event.repostedATag]);
+  }, [event.repostedATag, event.repostedEventId]);
   useEffect(() => {
     let auth = getUser(event.pubkey);
     if (auth) {
@@ -70,7 +85,8 @@ export default function KindSix({ event }) {
     }
   }, [nostrAuthors]);
 
-  if (isMutedId || isMutedComment || isMutedRoot || !relatedEvent) return null;
+  if (isMutedId || isMutedComment || isMutedRoot) return null;
+  if (!relatedEvent) return <div style={{ height: "1px" }}></div>;
 
   return (
     <>

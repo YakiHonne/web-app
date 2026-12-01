@@ -19,6 +19,7 @@ const PaymentGateway = dynamic(() => import("@/Components/PaymentGateway"), {
 });
 import Icon from "@/Components/Icon";
 import NumberShrink from "../NumberShrink";
+import useGoalZapProps from "@/Hooks/useGoalZapProps";
 
 const getNostrEventIDEncode = (aTag, eTag) => {
   try {
@@ -41,6 +42,7 @@ const Zap = forwardRef(function Zap({ event, user, actions, isZapped, amount }, 
   const userMetadata = useSelector((state) => state.userMetadata);
   const [showCashier, setCashier] = useState(false);
   const [isLogin, setIsLogin] = useState(false);
+  const { goalZapProps, prepare } = useGoalZapProps(event);
 
   const recipientLNURL = checkForLUDS(user.lud06, user.lud16);
   const recipientPubkey = event.pubkey;
@@ -56,9 +58,10 @@ const Zap = forwardRef(function Zap({ event, user, actions, isZapped, amount }, 
   }, []);
 
   useImperativeHandle(ref, () => ({
-    open() {
+    async open() {
       if (!recipientLNURL || !recipientPubkey || senderPubkey === recipientPubkey) return;
       if (!senderPubkey) { setIsLogin(true); return; }
+      await prepare();
       setCashier(true);
     },
   }));
@@ -121,6 +124,7 @@ const Zap = forwardRef(function Zap({ event, user, actions, isZapped, amount }, 
           recipientPubkey={recipientPubkey}
           paymentAmount={0}
           nostrEventIDEncode={nostrEventIDEncode}
+          {...goalZapProps}
           setReceivedEvent={reactToNote}
           exit={() => setCashier(false)}
         />

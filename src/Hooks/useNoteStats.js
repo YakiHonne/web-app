@@ -10,6 +10,7 @@ import { getEventStats, saveEventStats } from "@/Helpers/DB";
 import { useLiveQuery } from "dexie-react-hooks";
 import { getWotConfig } from "@/Helpers/ClientHelpers";
 import { getThreadRefs } from "@/Helpers/Threads";
+import { getReactionContent } from "@/Helpers/EmojiTags";
 
 const filterStatsByWot = (stats) => {
   const { score, reactions } = getWotConfig();
@@ -133,10 +134,7 @@ const useNoteStats = (noteID, notePubkey) => {
           if (event.kind === 7 && event.content !== "-") {
             if (!kind7Since || kind7Since < event.created_at)
               kind7Since = event.created_at;
-            let content = !event.content.includes(":")
-              ? event.content
-              : (event.tags.find((tag) => `:${tag[1]}:` === event.content) ||
-                [])[2] || "+";
+            let content = getReactionContent(event);
             let checkValid7 = event.tags.find(
               (tag) => tag[0] === "e" && tag[1] === noteID,
             );

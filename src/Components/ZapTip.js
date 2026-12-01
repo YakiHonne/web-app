@@ -8,6 +8,7 @@ const PaymentGateway = dynamic(() => import("@/Components/PaymentGateway"), {
 });
 import Icon from "@/Components/Icon";
 import { useTranslation } from "react-i18next";
+import useGoalZapProps from "@/Hooks/useGoalZapProps";
 
 const getNostrEventIDEncode = (aTag, eTag) => {
   try {
@@ -41,10 +42,12 @@ export default function ZapTip({
   stackedLabel = false,
   setReceivedEvent = () => null,
   isZapped = false,
+  goalEvent = null,
 }) {
   const { t } = useTranslation();
   const [showCashier, setCashier] = useState(false);
   const [isLogin, setIsLogin] = useState(false);
+  const { goalZapProps, prepare } = useGoalZapProps(goalEvent);
   const nostrEventIDEncode = useMemo(
     () => getNostrEventIDEncode(aTag, eTag),
     [aTag, eTag],
@@ -179,6 +182,7 @@ export default function ZapTip({
           recipientPubkey={recipientPubkey}
           paymentAmount={0}
           nostrEventIDEncode={nostrEventIDEncode}
+          {...goalZapProps}
           setReceivedEvent={setReceivedEvent}
           exit={() => setCashier(false)}
         />
@@ -199,9 +203,10 @@ export default function ZapTip({
             smallIcon ? "round-icon-small" : "round-icon"
           }  round-icon-tooltip`}
           data-tooltip={t("AxTxcFH")}
-          onClick={(e) => {
+          onClick={async (e) => {
             e.stopPropagation();
             e.preventDefault();
+            await prepare();
             setCashier(true);
           }}
         >

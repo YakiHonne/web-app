@@ -1,23 +1,23 @@
-import React from "react";
+import React, { useState } from "react";
 import Icon from "./Icon";
 
 export default function EmojiImg({ content }) {
+  const [failedUrl, setFailedUrl] = useState("");
   if (!content)
     return (
       <Icon name={"heart-bold"} isColored size={24} isBoldThemeColor={true} />
     );
-  if (content.startsWith("http"))
+  if (content.startsWith("http") && failedUrl !== content)
     return (
-      <div
-        style={{
-          backgroundImage: `url(${content})`,
-          minWidth: "20px",
-          minHeight: "20px",
-        }}
-        className="bg-img cover-bg sc-s"
-      ></div>
+      <img
+        src={content}
+        alt=""
+        loading="lazy"
+        style={{ width: "20px", height: "20px", objectFit: "contain" }}
+        onError={() => setFailedUrl(content)}
+      />
     );
-  if (["+", "-"].includes(content))
+  if (["+", "-"].includes(content) || content.startsWith("http"))
     return (
       <Icon name={"heart-bold"} isColored size={20} isBoldThemeColor={true} />
     );

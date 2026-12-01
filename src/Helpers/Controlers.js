@@ -42,6 +42,7 @@ import { relaysOnPlatform } from "@/Content/Relays";
 import { BunkerSigner, parseBunkerInput } from "nostr-tools/nip46";
 import { t } from "i18next";
 import { localStorage_ } from "./utils/clientLocalStorage";
+import { getReactionContent } from "./EmojiTags";
 import {
   getRelayMetadata,
   saveLocalRelaysMetadata,
@@ -725,10 +726,7 @@ const getEventStatAfterEOSE = (
     ]);
     stats[kind].total = stats[kind].total + extra.amount;
   } else if (reaction.kind === 7) {
-    let content = !reaction.content.includes(":")
-      ? reaction.content
-      : reaction.tags.find((tag) => `:${tag[1]}:` === reaction.content)[2] ||
-      "+";
+    let content = getReactionContent(reaction);
     stats[kind][kind] = removeObjDuplicants(stats[kind][kind], [
       { id: reaction.id, pubkey: reaction.pubkey, content },
     ]);
