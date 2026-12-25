@@ -7,7 +7,6 @@ import rehypeHighlight from "rehype-highlight";
 import { copyText } from "@/Helpers/Helpers";
 import { nanoid } from "nanoid";
 import { useTranslation } from "react-i18next";
-import rehypeRaw from "rehype-raw";
 import useUserProfile from "@/Hooks/useUsersProfile";
 import UserProfilePic from "@/Components/UserProfilePic";
 import { convertDate } from "@/Helpers/Encryptions";
@@ -71,7 +70,7 @@ export default function RawEventDisplay({ event, exit }) {
             <ReactMarkdown
               children={eventString}
               remarkPlugins={[remarkGfm]}
-              rehypePlugins={[rehypeRaw, rehypeHighlight]}
+              rehypePlugins={[rehypeHighlight]}
               components={{
                 code({ node, inline, className, children, ...props }) {
                   const match = /language-(\w+)/.exec(className || "");

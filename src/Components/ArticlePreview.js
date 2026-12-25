@@ -2,12 +2,14 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
 import rehypeRaw from "rehype-raw";
+import rehypeSanitize from "rehype-sanitize";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import Link from "next/link";
 import Nip19Parsing from "@/Components/Nip19Parsing";
 import { getLinkFromAddr } from "@/Helpers/Helpers";
 import remarkNostrEntities from "@/Helpers/remarkNostrEntities";
+import { articleSanitizeSchema } from "@/Helpers/articleSanitizeSchema";
 
 function nostrHrefToRoute(href) {
   if (typeof href !== "string" || !/^nostr:/i.test(href)) return null;
@@ -22,7 +24,13 @@ export default function ArticlePreview({ content }) {
     <div className="article-preview">
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkNostrEntities]}
-        rehypePlugins={[rehypeHighlight, rehypeRaw]}
+        // Order matters: parse raw HTML, strip everything outside the
+        // allow-list, then highlight code. Article content is untrusted.
+        rehypePlugins={[
+          rehypeRaw,
+          [rehypeSanitize, articleSanitizeSchema],
+          rehypeHighlight,
+        ]}
         components={{
           // Standalone entity → hast div[data-nostr-addr]
           div({ node, ...props }) {
