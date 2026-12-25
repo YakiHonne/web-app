@@ -61,6 +61,20 @@ const EVICTABLE_ROUTES = [
   "curation/",
 ];
 
+/**
+ * Since Next 15.5 a page's key is scoped to the route that rendered it, and its
+ * files live under `.next/server/route-cache` instead of the pages dir:
+ *   /route-cache/PAGES/<sha256 of route>/$/note/nevent1...
+ * The rules below are about the visited path, so strip that prefix first.
+ */
+const ROUTE_CACHE_PREFIX = "/route-cache/";
+
+const pagePath = (key) => {
+  if (typeof key !== "string" || !key.startsWith(ROUTE_CACHE_PREFIX)) return key;
+  const marker = key.indexOf("/$/");
+  return marker === -1 ? key : key.slice(marker + 2);
+};
+
 const isEvictable = (key) => {
   if (typeof key !== "string") return false;
   const k = key.replace(/^\//, "");
@@ -127,11 +141,15 @@ const statSize = (file) => {
 };
 
 module.exports = class YakiCacheHandler extends FileSystemCache {
-  /** Paths written for one cache entry: the HTML and its page-data JSON. */
+  /** Paths written for one cache entry: HTML, page-data JSON and metadata. */
   entryFiles(shortKey) {
     try {
       const html = this.getFilePath(`${shortKey}.html`, "PAGES");
-      return [html, html.replace(/\.html$/, ".json")];
+      return [
+        html,
+        html.replace(/\.html$/, ".json"),
+        html.replace(/\.html$/, ".meta"),
+      ];
     } catch (err) {
       return [];
     }
@@ -157,7 +175,7 @@ module.exports = class YakiCacheHandler extends FileSystemCache {
     store.seeded = true; // claim immediately so concurrent set()s do not re-enter
     let root;
     try {
-      root = this.getFilePath("x.html", "PAGES").replace(/x\.html$/, "");
+      root = this.getFilePath(`${ROUTE_CACHE_PREFIX}PAGES`, "PAGES");
     } catch (err) {
       store.seedDone = true;
       return;
@@ -176,18 +194,19 @@ module.exports = class YakiCacheHandler extends FileSystemCache {
           continue;
         }
         if (!item.name.endsWith(".html")) continue;
-        const json = full.replace(/\.html$/, ".json");
-        const key = full.slice(root.length).replace(/\.html$/, "");
-        // Statically prerendered pages (index, terms, ...) live in the same
-        // directory but are build output, not regenerable cache: deleting one
-        // would 404 that route until the next build. Only adopt entries under
-        // the dynamic content routes.
-        if (!isEvictable(key)) continue;
+        // Same form as the keys `set()` stores, so both agree on one entry.
+        const key =
+          `${ROUTE_CACHE_PREFIX}PAGES` +
+          full.slice(root.length).replace(/\.html$/, "").split(path.sep).join("/");
+        // Finite routes (index, terms, ...) are copied here too. Only adopt
+        // entries under the dynamic content routes.
+        if (!isEvictable(pagePath(key))) continue;
         // An entry already accounted for by a live set() is newer than what is
         // on disk: leave its position and byte count alone.
         if (store.entries.has(key)) continue;
-        const bytes = statSize(full) + statSize(json);
-        store.entries.set(key, { bytes, files: [full, json] });
+        const files = this.entryFiles(key);
+        const bytes = files.reduce((n, f) => n + statSize(f), 0);
+        store.entries.set(key, { bytes, files });
         store.totalBytes += bytes;
       }
       // Yield between directories so a large tree never monopolises the loop.
@@ -222,14 +241,15 @@ module.exports = class YakiCacheHandler extends FileSystemCache {
   }
 
   async set(key, data, ctx) {
-    if (isUncacheable(key, data)) return;
+    const visited = pagePath(key);
+    if (isUncacheable(visited, data)) return;
     const shortKey = shortenKey(key);
     const result = await super.set(shortKey, data, ctx);
 
-    // Only PAGES entries land in the pages dir as html+json; leave anything
+    // Only PAGES entries are counted here (html+json+meta); leave anything
     // else (fetch cache, app router, images) to Next.
     if (!data || data.kind !== "PAGES") return result;
-    if (!isEvictable(key)) return result;
+    if (!isEvictable(visited)) return result;
 
     try {
       // Fire-and-forget: never await the seed on a render. Until it finishes,
